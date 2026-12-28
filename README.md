@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : le socle est en place, les fonctions de suivi restent à développer.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : les projets et les compteurs sont disponibles, le reste est à développer.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -71,19 +71,19 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses données.
 
 **Projets**
-- [ ] Créer, modifier, dupliquer, archiver et supprimer un projet
-- [ ] Mener plusieurs projets en parallèle
-- [ ] Ajouter une photo, des notes, le fil et la taille de crochet ou d'aiguilles
-- [ ] Demander confirmation avant une suppression et permettre de l'annuler
+- [x] Créer, modifier, dupliquer, archiver et supprimer un projet
+- [x] Mener plusieurs projets en parallèle
+- [x] Ajouter une photo, des notes, le fil et la taille de crochet ou d'aiguilles
+- [x] Demander confirmation avant une suppression et permettre de l'annuler
 
 **Compteurs**
-- [ ] Compter les rangs et les mailles, avec de gros boutons + et −
-- [ ] Annuler la dernière action et corriger la valeur à la main
-- [ ] Créer plusieurs compteurs par projet
-- [ ] Lier des compteurs secondaires au compteur global, avec un rang de départ ou une plage de rangs
-- [ ] Répéter un compteur (par exemple, repartir à 1 tous les 8 rangs)
-- [ ] Afficher un commentaire ou un rappel au bon rang
-- [ ] Garder l'écran allumé pendant l'ouvrage
+- [x] Compter les rangs et les mailles, avec de gros boutons + et −
+- [x] Annuler la dernière action et corriger la valeur à la main
+- [x] Créer plusieurs compteurs par projet
+- [x] Lier des compteurs secondaires au compteur global, avec un rang de départ ou une plage de rangs
+- [x] Répéter un compteur (par exemple, repartir à 1 tous les 8 rangs)
+- [x] Afficher un commentaire ou un rappel au bon rang
+- [x] Garder l'écran allumé pendant l'ouvrage
 
 **Chronomètre**
 - [ ] Démarrer, mettre en pause et reprendre, projet par projet
@@ -109,7 +109,7 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 
 **Secours sans compte Google**
 - [ ] Exporter tous les projets dans un fichier et les réimporter
-- [ ] Demander au navigateur de protéger les données locales contre l'effacement automatique
+- [x] Demander au navigateur de protéger les données locales contre l'effacement automatique
 
 **La première version est prête quand :**
 - [ ] un projet complet peut être suivi en mode avion ;

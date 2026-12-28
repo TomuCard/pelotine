@@ -1,0 +1,83 @@
+import type { Projet } from '../compteurs'
+import { usePhoto } from '../stockage'
+import { useInstallation } from '../useInstallation'
+
+export function Liste({ projets }: { projets: Projet[] }) {
+  const { installee } = useInstallation()
+  const tries = [...projets].sort((a, b) => b.modifieLe - a.modifieLe)
+  const actifs = tries.filter((p) => !p.archive)
+  const archives = tries.filter((p) => p.archive)
+
+  return (
+    <>
+      <header className="accueil">
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="56" height="56" />
+        <h1>Pelotine</h1>
+      </header>
+      <main>
+        {!installee && (
+          <p className="info">
+            <strong>Installez l'app avant de créer vos projets.</strong> Sur iPhone, l'app
+            installée ne retrouve pas ce qui a été créé dans Safari.{' '}
+            <a href="#/aide">Voir comment faire</a>
+          </p>
+        )}
+        {projets.length === 0 ? (
+          <section>
+            <h2>Votre premier projet</h2>
+            <p>
+              Pelotine suit vos projets de crochet et de tricot : rangs, mailles, répétitions et
+              rappels. Elle marche aussi sans connexion.
+            </p>
+          </section>
+        ) : (
+          <h2>Mes projets</h2>
+        )}
+        <ul className="projets">
+          {actifs.map((p) => (
+            <Carte key={p.id} projet={p} />
+          ))}
+        </ul>
+        <a className="bouton" href="#/nouveau">
+          Nouveau projet
+        </a>
+        {archives.length > 0 && (
+          <details>
+            <summary>Projets archivés ({archives.length})</summary>
+            <ul className="projets">
+              {archives.map((p) => (
+                <Carte key={p.id} projet={p} />
+              ))}
+            </ul>
+          </details>
+        )}
+        {projets.length > 0 && (
+          <p className="discret">
+            Vos projets sont enregistrés seulement sur cet appareil. La sauvegarde sur Google
+            Drive arrive bientôt.
+          </p>
+        )}
+      </main>
+      <footer>
+        <a href="#/aide">Installer l'app</a>
+        <a href={`${import.meta.env.BASE_URL}confidentialite.html`}>Confidentialité</a>
+        <a href="https://github.com/TomuCard/pelotine">Code source</a>
+      </footer>
+    </>
+  )
+}
+
+function Carte({ projet }: { projet: Projet }) {
+  const photo = usePhoto(projet)
+  return (
+    <li>
+      <a className="carte" href={`#/projet/${projet.id}`}>
+        <span className="vignette">{photo && <img src={photo} alt="" />}</span>
+        <span className="carte-texte">
+          <strong>{projet.nom}</strong>
+          <span>Rang {projet.rang}</span>
+        </span>
+      </a>
+    </li>
+  )
+}

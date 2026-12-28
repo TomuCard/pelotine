@@ -1,23 +1,58 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { nouveauProjet } from './compteurs'
+import { enregistrer, modifier } from './stockage'
 
-afterEach(cleanup)
-
-test("explique l'installation et mène à la politique de confidentialité", () => {
-  render(<App />)
-  expect(screen.getByText('Sur iPhone, avec Safari')).toBeTruthy()
-  expect(screen.queryByRole('button')).toBeNull()
-  expect(screen.getByText('Confidentialité').getAttribute('href')).toMatch(/confidentialite\.html$/)
+afterEach(() => {
+  cleanup()
+  window.location.hash = ''
 })
 
-test("propose un bouton quand le navigateur sait installer l'app", () => {
+test("l'aide propose un bouton quand le navigateur sait installer l'app", async () => {
+  window.location.hash = '#/aide'
   render(<App />)
+  expect(await screen.findByText('Sur iPhone, avec Safari')).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+
   const prompt = vi.fn().mockResolvedValue(undefined)
   act(() => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt })))
   fireEvent.click(screen.getByRole('button', { name: "Installer l'app" }))
   expect(prompt).toHaveBeenCalledTimes(1)
+})
 
-  act(() => void window.dispatchEvent(new Event('appinstalled')))
-  expect(screen.getByText("L'app est installée")).toBeTruthy()
+test('des appuis rapides comptent tous, puis s’annulent un par un', async () => {
+  const projet = nouveauProjet({ nom: 'Châle', fil: '', outil: '', notes: '' })
+  await enregistrer(projet)
+  window.location.hash = `#/projet/${projet.id}`
+  render(<App />)
+  const plus = await screen.findByRole('button', { name: 'Rang suivant' })
+  for (let i = 0; i < 20; i++) fireEvent.click(plus)
+  await screen.findByRole('button', { name: 'Rang 20, corriger' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Annuler la dernière action' }))
+  await screen.findByRole('button', { name: 'Rang 19, corriger' })
+})
+
+test('un rappel s’affiche au bon rang', async () => {
+  const projet = nouveauProjet({ nom: 'Gilet', fil: '', outil: '', notes: '' })
+  await enregistrer({
+    ...projet,
+    rappels: [{ id: 'r', texte: 'Changer de couleur', rang: 2, intervalle: null }],
+  })
+  window.location.hash = `#/projet/${projet.id}`
+  render(<App />)
+  const plus = await screen.findByRole('button', { name: 'Rang suivant' })
+  fireEvent.click(plus)
+  await screen.findByText('Au prochain rang : Changer de couleur')
+  fireEvent.click(plus)
+  await screen.findByText('Changer de couleur', { selector: '.rappel' })
+})
+
+test('un échec d’enregistrement est signalé', async () => {
+  render(<App />)
+  await act(async () => {
+    expect(await modifier('inconnu', (p) => p)).toBe(false)
+  })
+  expect(screen.getByRole('alert').textContent).toContain("n'a pas pu être enregistré")
 })

@@ -1,56 +1,72 @@
-import { useInstallation } from './useInstallation'
+import { useEffect, useState } from 'react'
+import type { Projet } from './compteurs'
+import { Aide } from './ecrans/Aide'
+import { FormProjet } from './ecrans/FormProjet'
+import { Liste } from './ecrans/Liste'
+import { PageProjet } from './ecrans/PageProjet'
+import { remplacerPar, useRoute } from './route'
+import { supprimer, useStockage } from './stockage'
+
+const DELAI_ANNULATION = 10_000
 
 export function App() {
-  const { installee, installer } = useInstallation()
+  const { projets, erreur } = useStockage()
+  const route = useRoute()
+  const [supprime, setSupprime] = useState<{ nom: string; restaurer: () => void } | null>(null)
+
+  const adresse = route.join('/')
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [adresse])
+  useEffect(() => {
+    if (!supprime) return
+    const minuterie = setTimeout(() => setSupprime(null), DELAI_ANNULATION)
+    return () => clearTimeout(minuterie)
+  }, [supprime])
+
+  async function supprimerProjet(projet: Projet) {
+    const restaurer = await supprimer(projet)
+    if (!restaurer) return
+    remplacerPar('')
+    setSupprime({ nom: projet.nom, restaurer })
+  }
 
   return (
     <>
-      <header>
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="112" height="112" />
-        <h1>Pelotine</h1>
-        <p>Suivez vos projets de crochet et de tricot, rang après rang.</p>
-      </header>
-
-      <main>
-        <section>
-          <h2>Bientôt ici</h2>
-          <p>
-            Pelotine est en construction. Vos projets, vos compteurs de rangs et vos patrons
-            arriveront dans les prochaines versions.
-          </p>
-        </section>
-
-        {installee ? (
-          <section>
-            <h2>L'app est installée</h2>
-            <p>Les nouvelles versions s'installeront toutes seules.</p>
-          </section>
-        ) : (
-          <section>
-            <h2>Installer Pelotine</h2>
-            {installer && (
-              <button type="button" onClick={installer}>
-                Installer l'app
-              </button>
-            )}
-            <h3>Sur Android, avec Chrome</h3>
-            <ol>
-              <li>Ouvrez le menu ⋮ en haut à droite.</li>
-              <li>Touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».</li>
-            </ol>
-            <h3>Sur iPhone, avec Safari</h3>
-            <ol>
-              <li>Touchez le bouton Partager.</li>
-              <li>Touchez « Sur l'écran d'accueil », puis « Ajouter ».</li>
-            </ol>
-          </section>
-        )}
-      </main>
-
-      <footer>
-        <a href={`${import.meta.env.BASE_URL}confidentialite.html`}>Confidentialité</a>
-        <a href="https://github.com/TomuCard/pelotine">Code source</a>
-      </footer>
+      {erreur && (
+        <p className="erreur" role="alert">
+          {erreur}
+        </p>
+      )}
+      {projets && <Ecran route={route} projets={projets} supprimer={supprimerProjet} />}
+      {supprime && (
+        <div className="avis" role="status">
+          <span>« {supprime.nom} » est supprimé.</span>
+          <button
+            type="button"
+            onClick={() => {
+              supprime.restaurer()
+              setSupprime(null)
+            }}
+          >
+            Restaurer
+          </button>
+        </div>
+      )}
     </>
   )
+}
+
+function Ecran(props: {
+  route: string[]
+  projets: Projet[]
+  supprimer: (projet: Projet) => void
+}) {
+  const [page, id, action] = props.route
+  if (page === 'aide') return <Aide />
+  if (page === 'nouveau') return <FormProjet />
+  const projet = page === 'projet' && props.projets.find((p) => p.id === id)
+  if (!projet) return <Liste projets={props.projets} />
+  if (action === 'modifier') return <FormProjet key={projet.id} projet={projet} />
+  return <PageProjet key={projet.id} projet={projet} supprimer={props.supprimer} />
 }

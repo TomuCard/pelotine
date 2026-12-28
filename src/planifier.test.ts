@@ -26,3 +26,17 @@ test("installe tout de suite si l'app est déjà en arrière-plan", () => {
   planifier(installer)
   expect(installer).toHaveBeenCalledTimes(1)
 })
+
+test("n'efface pas une saisie : prendre une photo met l'app en arrière-plan", () => {
+  const installer = vi.fn()
+  let occupe = true
+  changerVisibilite('visible')
+  planifier(installer, () => occupe)
+  changerVisibilite('hidden')
+  expect(installer).not.toHaveBeenCalled()
+
+  occupe = false
+  changerVisibilite('visible')
+  changerVisibilite('hidden')
+  expect(installer).toHaveBeenCalledTimes(1)
+})

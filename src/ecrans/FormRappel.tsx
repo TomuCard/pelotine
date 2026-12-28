@@ -1,0 +1,88 @@
+import type { FormEvent } from 'react'
+import type { Projet, Rappel } from '../compteurs'
+import { useSaisie } from '../saisie'
+import { modifier } from '../stockage'
+import { nombre, texte } from './champs'
+import { Dialogue } from './Dialogue'
+
+export function FormRappel(props: { projet: Projet; rappel?: Rappel; fermer: () => void }) {
+  useSaisie()
+  const { projet, rappel, fermer } = props
+
+  async function valider(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const suivant: Rappel = {
+      id: rappel?.id ?? crypto.randomUUID(),
+      texte: texte(f, 'texte') || 'Rappel',
+      rang: nombre(f, 'rang') ?? 1,
+      intervalle: nombre(f, 'intervalle'),
+    }
+    const reussi = await modifier(projet.id, (p) => ({
+      ...p,
+      rappels: [...p.rappels.filter((r) => r.id !== suivant.id), suivant].sort(
+        (a, b) => a.rang - b.rang,
+      ),
+    }))
+    if (reussi) fermer()
+  }
+
+  async function supprimer() {
+    const garder = (p: Projet) => ({ ...p, rappels: p.rappels.filter((r) => r.id !== rappel!.id) })
+    if (await modifier(projet.id, garder)) fermer()
+  }
+
+  return (
+    <Dialogue titre={rappel ? 'Modifier le rappel' : 'Nouveau rappel'} fermer={fermer}>
+      <form onSubmit={valider}>
+        <label>
+          À ne pas oublier
+          <textarea
+            name="texte"
+            required
+            rows={2}
+            maxLength={300}
+            defaultValue={rappel?.texte}
+            placeholder="Changer de couleur"
+          />
+        </label>
+        <div className="duo">
+          <label>
+            Au rang
+            <input
+              name="rang"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99999}
+              required
+              defaultValue={rappel?.rang ?? projet.rang + 1}
+            />
+          </label>
+          <label>
+            Puis tous les… rangs <small>(facultatif)</small>
+            <input
+              name="intervalle"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={99999}
+              defaultValue={rappel?.intervalle ?? ''}
+            />
+          </label>
+        </div>
+        <button className="bouton">Enregistrer</button>
+        <div className="actions">
+          <button type="button" className="lien" onClick={fermer}>
+            Annuler
+          </button>
+          {rappel && (
+            <button type="button" className="lien danger" onClick={() => void supprimer()}>
+              Supprimer ce rappel
+            </button>
+          )}
+        </div>
+      </form>
+    </Dialogue>
+  )
+}
