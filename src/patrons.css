@@ -312,6 +312,17 @@
 
 /* --- Dossiers et filtres --- */
 
+.recherche {
+  margin-bottom: 1rem;
+}
+
+.dossier {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+  color: var(--doux);
+  overflow-wrap: anywhere;
+}
+
 .filtres {
   display: flex;
   flex-wrap: wrap;

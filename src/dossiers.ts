@@ -6,12 +6,18 @@ const comparer = new Intl.Collator('fr', { sensitivity: 'base', numeric: true })
 export const listerDossiers = (projets: Projet[]) =>
   [...new Set(projets.map((p) => p.dossier).filter(Boolean))].sort(comparer)
 
+/** Projets rangés par dossier, sans changer leur ordre. Ceux sans dossier viennent en premier. */
+export const grouper = (projets: Projet[]) =>
+  ['', ...listerDossiers(projets)]
+    .map((dossier) => ({ dossier, projets: projets.filter((p) => p.dossier === dossier) }))
+    .filter((g) => g.projets.length > 0)
+
 const simplifier = (s: string) =>
   s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export interface Filtre {
   recherche: string
-  /** null : tous ; chaîne vide : projets sans dossier. */
+  /** null : tous. */
   dossier: string | null
 }
 
