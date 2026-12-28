@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { ecoule } from '../chrono'
 import type { Projet } from '../compteurs'
 import { totalRangs } from '../parties'
@@ -18,9 +18,10 @@ import {
   type Periode,
   type Unite,
 } from '../journal'
-import { cout, coutTotal, ecrirePelotes, euros, totalPelotes } from '../laines'
+import { cout, coutTotal, ecrirePelotes, totalPelotes } from '../laines'
 import { BoutonRetour } from './BoutonRetour'
 import { Calendrier } from './Calendrier'
+import { Montant } from './Montant'
 import { accorder, afficher, date, duree, MESURES, parHeure, type Mesure } from './mesures'
 
 const UNITES: Record<Unite, string> = { jour: 'jours', semaine: 'semaines', mois: 'mois' }
@@ -49,7 +50,7 @@ const NOMS: Record<Unite, { axe: (p: Periode) => string; titre: (p: Periode) => 
   },
 }
 
-function Chiffre(props: { nom: string; valeur: string; note?: string }) {
+function Chiffre(props: { nom: string; valeur: ReactNode; note?: string }) {
   return (
     <div>
       <dt>{props.nom}</dt>
@@ -235,6 +236,11 @@ export function Statistiques({ projets }: { projets: Projet[] }) {
 }
 
 function DepuisLeDebut({ suivis, maintenant }: { suivis: Suivi[]; maintenant: number }) {
+  // Un seul réglage : afficher un montant les affiche tous.
+  const [visible, setVisible] = useState(false)
+  const montant = (centimes: number) => (
+    <Montant centimes={centimes} visible={visible} basculer={() => setVisible(!visible)} />
+  )
   const temps = (p: Projet) => ecoule(p.chrono, maintenant)
   const projets = suivis.map((s) => s.p)
   const laines = projets.flatMap((p) => p.laines)
@@ -250,7 +256,7 @@ function DepuisLeDebut({ suivis, maintenant }: { suivis: Suivi[]; maintenant: nu
         <Chiffre nom="Pelotes utilisées" valeur={totalPelotes(laines).toLocaleString('fr-FR')} />
         <Chiffre
           nom="Coût des pelotes"
-          valeur={euros(coutTotal(laines))}
+          valeur={montant(coutTotal(laines))}
           note={sansPrix > 0 ? `${accorder(sansPrix, 'fil')} sans prix` : undefined}
         />
       </dl>
@@ -262,12 +268,19 @@ function DepuisLeDebut({ suivis, maintenant }: { suivis: Suivi[]; maintenant: nu
             accorder(totalRangs(p), 'rang'),
             allure !== null && parHeure(allure),
             totalPelotes(p.laines) > 0 && ecrirePelotes(totalPelotes(p.laines)),
-            coutTotal(p.laines) > 0 && euros(coutTotal(p.laines)),
-          ]
+            coutTotal(p.laines) > 0 && montant(coutTotal(p.laines)),
+          ].filter(Boolean)
           return (
             <li key={p.id}>
               <a href={`#/projet/${p.id}`}>{p.nom}</a>
-              <span>{infos.filter(Boolean).join(' · ')}</span>
+              <span>
+                {infos.map((info, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && ' · '}
+                    {info}
+                  </Fragment>
+                ))}
+              </span>
             </li>
           )
         })}
