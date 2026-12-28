@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { annuler, basculerChrono, corrigerChrono, fixerRang, nouveauProjet } from './compteurs'
-import { periodes, totaliser } from './journal'
+import { joursActifs, jourFavori, periodes, reunir, series, totaliser, vitesse } from './journal'
 
 const H = 3_600_000
 const a = (jour: number, heure: number) => new Date(2026, 11, jour, heure).getTime()
@@ -37,4 +37,45 @@ test('les périodes se suivent et les semaines commencent le lundi', () => {
   expect(periodes('semaine', a(27, 15)).at(-1)!.debut).toEqual(new Date(2026, 11, 21))
   const journal = { '2026-12-20': { rangs: 1, temps: 0 }, '2026-12-21': { rangs: 2, temps: 0 }, '2026-12-27': { rangs: 4, temps: 9 } }
   expect(totaliser(journal, periodes('semaine', a(27, 15)).at(-1)!)).toEqual({ rangs: 6, temps: 9 })
+})
+
+test('reculer montre les périodes juste avant', () => {
+  for (const unite of ['jour', 'semaine', 'mois'] as const) {
+    const [recentes, avant] = [periodes(unite, a(28, 15)), periodes(unite, a(28, 15), 1)]
+    expect(avant).toHaveLength(recentes.length)
+    expect(avant.at(-1)!.fin).toEqual(recentes[0].debut)
+  }
+})
+
+test('la vitesse ignore les jours sans chronomètre ou sans rang', () => {
+  const chale = {
+    '2026-12-01': { rangs: 20, temps: 2 * H },
+    '2026-12-02': { rangs: 500, temps: 0 },
+    '2026-12-03': { rangs: 0, temps: 9 * H },
+  }
+  expect(vitesse([chale])).toBe(10)
+  expect(vitesse([chale, { '2026-12-01': { rangs: 40, temps: H } }])).toBe(20)
+  expect(vitesse([{ '2026-12-01': { rangs: 3, temps: 5_000 } }])).toBeNull()
+  expect(vitesse([chale], periodes('jour', a(28, 15)).at(-1))).toBeNull()
+})
+
+test('les séries comptent les jours d’affilée, et tiennent jusqu’à ce soir', () => {
+  const x = { rangs: 1, temps: 0 }
+  // Fin mars : le changement d'heure ne casse pas la série.
+  const journal = { '2026-03-27': x, '2026-03-28': x, '2026-03-29': x, '2026-03-30': x, '2026-12-26': x, '2026-12-27': x }
+  expect(series(journal, a(27, 15))).toEqual({ actuelle: 2, record: 4 })
+  expect(series(journal, a(28, 15))).toEqual({ actuelle: 2, record: 4 })
+  expect(series(journal, a(29, 15))).toEqual({ actuelle: 0, record: 4 })
+  expect(series({}, a(1, 1))).toEqual({ actuelle: 0, record: 0 })
+})
+
+test('réunit les projets, trouve les jours actifs et le jour favori', () => {
+  const total = reunir([
+    { '2026-12-27': { rangs: 2, temps: H }, '2026-12-25': { rangs: 0, temps: 5_000 } },
+    { '2026-12-27': { rangs: 3, temps: 0 }, '2026-12-24': { rangs: 0, temps: 2 * H } },
+  ])
+  expect(total['2026-12-27']).toEqual({ rangs: 5, temps: H })
+  expect(joursActifs(total)).toEqual(['2026-12-24', '2026-12-27'])
+  expect([jourFavori(total, 'rangs'), jourFavori(total, 'temps')]).toEqual([0, 4])
+  expect(jourFavori({}, 'temps')).toBeNull()
 })

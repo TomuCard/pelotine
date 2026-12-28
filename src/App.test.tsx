@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { nouveauProjet } from './compteurs'
+import { cleJour, decaler } from './journal'
 import { enregistrer, lireEtat, modifier } from './stockage'
 
 afterEach(() => {
@@ -108,6 +109,29 @@ test('un fil du stock passe dans un projet, et le stock diminue', async () => {
     pelotes: 1.5,
     prix: 650,
   })
+})
+
+test('les statistiques comptent par période et par projet', async () => {
+  const jour = (n: number) => cleJour(decaler(new Date(), n))
+  const projet = nouveauProjet({ nom: 'Gilet', fil: '', outil: '', notes: '' })
+  await enregistrer({
+    ...projet,
+    rang: 90,
+    laines: [{ id: 'l', nom: 'Coton', pelotes: 2, prix: 350 }],
+    journal: { [jour(0)]: { rangs: 12, temps: 3_600_000 }, [jour(-9)]: { rangs: 7, temps: 0 } },
+  })
+  window.location.hash = '#/statistiques'
+  render(<App />)
+  const texte = async (nom: string) =>
+    (await screen.findAllByText(nom, { selector: 'dt' }))[0].parentElement!.textContent!.replace(/\s/g, ' ')
+  expect(await texte('Vitesse')).toBe('Vitesse12 rangs/h')
+  expect(await texte("Jours d'ouvrage")).toBe("Jours d'ouvrage1 sur 7avant : 1")
+  const fiche = screen.getAllByRole('link', { name: 'Gilet' }).map((l) => l.closest('li')).find(Boolean)!
+  expect(fiche.textContent!.replace(/\s/g, ' ')).toBe('Gilet0 min · 90 rangs · 12 rangs/h · 2 pelotes · 7,00 €')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Période précédente' }))
+  expect(await texte('Rangs')).toBe('Rangs7')
+  expect((screen.getByRole('button', { name: 'Période précédente' }) as HTMLButtonElement).disabled).toBe(true)
 })
 
 test('le thème sombre s’active et se retient', async () => {
