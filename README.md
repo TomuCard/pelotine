@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : projets, compteurs, chronomètre, patrons et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : projets, compteurs, chronomètre, patrons annotés, grilles, statistiques et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -76,6 +76,9 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [x] Ajouter une photo, des notes, le fil et la taille de crochet ou d'aiguilles
 - [x] Demander confirmation avant une suppression et permettre de l'annuler
 
+**Affichage**
+- [x] Passer en thème sombre, avec un noir pur pour les écrans OLED
+
 **Compteurs**
 - [x] Compter les rangs et les mailles, avec de gros boutons + et −
 - [x] Annuler la dernière action et corriger la valeur à la main
@@ -120,17 +123,17 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 ## Étape 2 : patrons avancés
 
 **Annotations**
-- [ ] Écrire du texte et dessiner sur un patron
-- [ ] Poser des signets
-- [ ] Noter un patron et garder un avis personnel
+- [x] Écrire du texte et dessiner sur un patron
+- [x] Poser des signets
+- [x] Noter un patron et garder un avis personnel
 
 **Grilles**
-- [ ] Surligner une grille rang par rang et maille par maille
-- [ ] Ajouter le mode C2C (coin à coin)
+- [x] Surligner une grille rang par rang et maille par maille
+- [x] Ajouter le mode C2C (coin à coin)
 
 **Retouche**
-- [ ] Recadrer et tourner une page
-- [ ] Découper un patron et recomposer les morceaux
+- [x] Recadrer et tourner une page
+- [x] Découper un patron et recomposer les morceaux
 
 **Autres imports**
 - [ ] Importer une page web et la convertir en PDF
@@ -138,8 +141,8 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [ ] Choisir un petit relais en ligne gratuit pour ces deux imports
 
 **Organisation et suivi**
-- [ ] Ranger les projets dans des dossiers et les filtrer
-- [ ] Voir ses statistiques par jour, semaine et mois
+- [x] Ranger les projets dans des dossiers et les filtrer
+- [x] Voir ses statistiques par jour, semaine et mois
 
 ## Étape 3 : outils
 
@@ -164,7 +167,7 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 
 - Chat, forum et recherche d'utilisateurs à proximité
 - Mode vendeur (clients et coûts de vente)
-- Montres connectées, widgets et mode sombre
+- Montres connectées et widgets
 - Commande vocale
 - Toute autre langue que le français pour l'interface
 
@@ -172,6 +175,8 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 
 - **Reconnexion à Google.** Sans serveur, l'accès à Drive est de courte durée et son renouvellement demande [une action de la personne](https://developers.google.com/identity/oauth2/web/guides/use-token-model). La sauvegarde ne peut donc pas être totalement invisible.
 - **Archives.** Le Drive garde une copie de tous les projets par jour de sauvegarde, pour les 10 derniers jours utilisés. La copie du jour date de la première sauvegarde de la journée.
+- **Format des sauvegardes.** Il a un numéro de version, à augmenter à chaque nouvelle donnée (voir `src/sauvegarde.ts`). Une app restée ancienne refuse alors la sauvegarde au lieu d'en perdre une partie.
+- **Pages retouchées.** Le fichier importé n'est jamais modifié : recadrer, tourner, couper ou coller ne change que la façon de le montrer.
 - **Mode « Test » de Google.** Il est limité à 100 personnes et les autorisations [expirent au bout de 7 jours](https://support.google.com/cloud/answer/15549945). Il convient au développement, pas au partage.
 - **Accès demandé à Drive.** `drive.appdata` est [classé non sensible par Google](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) et se limite aux données de l'app. Il faut vérifier ce que deviennent ces données si la personne retire l'accès à l'app, et l'en avertir.
 - **Effacement local.** Safari peut [effacer les données d'un site](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) sans interaction pendant 7 jours d'utilisation du navigateur. Il faut encourager l'installation sur l'écran d'accueil et la sauvegarde Drive.

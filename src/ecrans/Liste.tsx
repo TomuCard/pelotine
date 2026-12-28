@@ -5,6 +5,7 @@ import { filtrer, type Filtre } from '../dossiers'
 import { useDrive } from '../drive/connexion'
 import { usePhoto } from '../stockage'
 import { useInstallation } from '../useInstallation'
+import { BoutonTheme } from './BoutonTheme'
 import { Filtres } from './Dossiers'
 import { EtatSauvegarde } from './PanneauDrive'
 
@@ -33,6 +34,7 @@ export function Liste({ projets }: { projets: Projet[] }) {
       <header className="accueil">
         <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width="56" height="56" />
         <h1>Pelotine</h1>
+        <BoutonTheme />
       </header>
       <main>
         {!installee && (

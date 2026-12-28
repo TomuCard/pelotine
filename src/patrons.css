@@ -366,7 +366,7 @@
 .barres i {
   width: min(70%, 1.5rem);
   border-radius: 4px 4px 0 0;
-  background: var(--sapin);
+  background: var(--lien);
   opacity: 0.55;
 }
 
@@ -397,4 +397,9 @@
 .bilan strong {
   flex: none;
   font-variant-numeric: tabular-nums;
+}
+
+/* L'encre noire doit rester visible en thème sombre. */
+.encres .pastille {
+  outline: 1px solid var(--doux);
 }

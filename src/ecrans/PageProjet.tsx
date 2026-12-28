@@ -20,6 +20,7 @@ import { remplacerPar } from '../route'
 import { useSaisie } from '../saisie'
 import { copier, modifier, usePhoto } from '../stockage'
 import { nombre } from './champs'
+import { BoutonTheme } from './BoutonTheme'
 import { Dialogue } from './Dialogue'
 import { FormCompteur } from './FormCompteur'
 import { FormPatron } from './FormPatron'
@@ -49,7 +50,10 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
     <>
       <nav>
         <a href="#/">Mes projets</a>
-        <a href={`#/projet/${projet.id}/modifier`}>Modifier</a>
+        <div className="actions-nav">
+          <BoutonTheme />
+          <a href={`#/projet/${projet.id}/modifier`}>Modifier</a>
+        </div>
       </nav>
       <main>
         <h1>{projet.nom}</h1>
@@ -97,14 +101,6 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
               +
             </button>
           </div>
-          <button
-            type="button"
-            className="lien"
-            disabled={projet.historique.length === 0}
-            onClick={() => changer(annuler)}
-          >
-            Annuler la dernière action
-          </button>
         </section>
 
         <LigneChrono projet={projet} />
@@ -245,6 +241,17 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
             onClick={() => setFenetre({ type: 'suppression' })}
           >
             Supprimer
+          </button>
+        </section>
+
+        <section>
+          <button
+            type="button"
+            className="lien"
+            disabled={projet.historique.length === 0}
+            onClick={() => changer(annuler)}
+          >
+            Annuler la dernière action
           </button>
         </section>
       </main>

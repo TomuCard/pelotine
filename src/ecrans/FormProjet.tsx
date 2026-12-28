@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { nouveauProjet, type Projet } from '../compteurs'
+import { ecrireOutil, lireOutil, OUTILS } from '../outil'
 import { reduire } from '../photo'
 import { remplacerPar } from '../route'
 import { useSaisie } from '../saisie'
@@ -9,6 +10,7 @@ import { ChoixDossier } from './Dossiers'
 
 export function FormProjet({ projet, projets }: { projet?: Projet; projets: Projet[] }) {
   useSaisie()
+  const outil = lireOutil(projet?.outil ?? '')
   const photoActuelle = usePhoto(projet)
   // undefined : photo inchangée ; null : photo enlevée.
   const [photo, setPhoto] = useState<Blob | null | undefined>(undefined)
@@ -37,7 +39,10 @@ export function FormProjet({ projet, projets }: { projet?: Projet; projets: Proj
     const champs = {
       nom: texte(f, 'nom'),
       fil: texte(f, 'fil'),
-      outil: texte(f, 'outil'),
+      outil: ecrireOutil({
+        type: OUTILS.find((o) => o === f.get('outil')) ?? null,
+        taille: texte(f, 'taille'),
+      }),
       notes: texte(f, 'notes'),
       dossier: texte(f, 'dossier'),
     }
@@ -76,9 +81,32 @@ export function FormProjet({ projet, projets }: { projet?: Projet; projets: Proj
             Fil <small>(facultatif)</small>
             <input name="fil" maxLength={200} defaultValue={projet?.fil} />
           </label>
+          <fieldset>
+            <legend>
+              Crochet ou aiguilles <small>(facultatif)</small>
+            </legend>
+            <div className="duo">
+              {OUTILS.map((o) => (
+                <label key={o} className="choix">
+                  <input
+                    type="radio"
+                    name="outil"
+                    value={o}
+                    defaultChecked={outil.type === o}
+                  />
+                  {o}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label>
-            Crochet ou aiguilles <small>(facultatif)</small>
-            <input name="outil" maxLength={200} defaultValue={projet?.outil} />
+            Taille <small>(facultatif)</small>
+            <input
+              name="taille"
+              maxLength={200}
+              placeholder="4 mm"
+              defaultValue={outil.taille}
+            />
           </label>
           <label>
             Notes <small>(facultatif)</small>
