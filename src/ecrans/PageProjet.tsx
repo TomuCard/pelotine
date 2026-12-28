@@ -116,7 +116,13 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
               <li key={p.id}>
                 <a href={`#/projet/${projet.id}/patron/${p.id}`}>
                   <strong>{p.nom}</strong>
-                  <span>{p.pages === 1 ? '1 page' : `${p.pages} pages`}</span>
+                  <span>
+                    {p.pages === 1 ? '1 page' : `${p.pages} pages`}
+                    {p.note !== null && (
+                      <span aria-label={`, note : ${p.note} sur 5`}> · {'★'.repeat(p.note)}</span>
+                    )}
+                  </span>
+                  {p.avis && <span>{p.avis}</span>}
                 </a>
                 <button
                   type="button"

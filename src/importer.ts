@@ -1,4 +1,4 @@
-import type { Patron } from './patrons'
+import { PATRON_VIDE, type Patron } from './patrons'
 import { reduire } from './photo'
 
 /** Assez fin pour lire un petit texte en zoomant. */
@@ -10,7 +10,7 @@ const estPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.nam
 
 export async function importer(fichiers: File[], nom: string) {
   if (fichiers.length === 0) throw new ErreurImport('Choisissez un PDF ou des photos.')
-  const commun = { id: crypto.randomUUID(), nom, surligneurs: [] }
+  const commun = { id: crypto.randomUUID(), nom, ...PATRON_VIDE }
 
   if (fichiers.some(estPdf)) {
     if (fichiers.length > 1) {

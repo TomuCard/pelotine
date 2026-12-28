@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { basculer, corriger, ecoule, formater } from '../chrono'
-import type { Projet } from '../compteurs'
+import { ecoule, formater } from '../chrono'
+import { basculerChrono, corrigerChrono, type Projet } from '../compteurs'
 import { useSaisie } from '../saisie'
 import { modifier } from '../stockage'
 import { nombre } from './champs'
@@ -37,9 +37,7 @@ export function LigneChrono({ projet }: { projet: Projet }) {
       <button
         type="button"
         className={marche ? 'moins' : 'plus'}
-        onClick={() =>
-          void modifier(projet.id, (p) => ({ ...p, chrono: basculer(p.chrono, Date.now()) }))
-        }
+        onClick={() => void modifier(projet.id, (p) => basculerChrono(p))}
       >
         {marche ? 'Pause' : chrono.cumul > 0 ? 'Reprendre' : 'Démarrer'}
       </button>
@@ -56,10 +54,7 @@ function FormChrono({ projet, fermer }: { projet: Projet; fermer: () => void }) 
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const total = ((nombre(f, 'heures') ?? 0) * 60 + (nombre(f, 'minutes') ?? 0)) * 60_000
-    const reussi = await modifier(projet.id, (p) => ({
-      ...p,
-      chrono: corriger(p.chrono, total, Date.now()),
-    }))
+    const reussi = await modifier(projet.id, (p) => corrigerChrono(p, total))
     if (reussi) fermer()
   }
 

@@ -1,0 +1,389 @@
+/* Lecteur de patrons : calques, grilles et retouche. */
+
+.feuille {
+  container-type: inline-size;
+}
+
+.en-mode .bande,
+.en-mode .texte-pose {
+  pointer-events: none;
+}
+
+.calque {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dessin path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dessin.actif {
+  pointer-events: auto;
+  /* Un doigt dessine ; deux doigts sont gérés par Lecteur.tsx. */
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.grille {
+  mix-blend-mode: multiply;
+}
+
+.grille .faites {
+  fill: #c9d3d0;
+}
+
+.grille .rang-en-cours {
+  fill: #ffe14d;
+}
+
+.grille .maille-en-cours {
+  fill: #ff7fa1;
+  stroke: #16302c;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.grille .cases {
+  fill: none;
+  stroke: #d3203f;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Le patron est toujours sur fond blanc, quel que soit le thème. */
+.texte-pose {
+  position: absolute;
+  max-width: 70%;
+  padding: 0.1em 0.25em;
+  border-radius: 0.2em;
+  background: rgb(255 255 255 / 0.85);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  touch-action: none;
+}
+
+.texte-pose::after {
+  position: absolute;
+  inset: -0.5rem;
+  content: '';
+}
+
+.reglage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.contour {
+  position: absolute;
+  box-sizing: border-box;
+  outline: 2px solid #d3203f;
+}
+
+.voile {
+  box-shadow: 0 0 0 200vmax rgb(22 48 44 / 0.55);
+}
+
+.coin {
+  position: absolute;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.coin::after {
+  position: absolute;
+  inset: 0.8rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #d3203f;
+  content: '';
+}
+
+.retouche {
+  overflow: hidden;
+}
+
+/* Laisse la place d'attraper les coins au bord de la page. */
+.zone {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0;
+  margin: 0 1.5rem;
+}
+
+.retouche .feuille {
+  overflow: visible;
+}
+
+.retouche {
+  padding: 1.5rem 0;
+}
+
+.coupe {
+  position: absolute;
+  right: 0;
+  left: 0;
+  width: 100%;
+  height: 3rem;
+  margin-top: -1.5rem;
+  touch-action: none;
+}
+
+.coupe::after {
+  position: absolute;
+  top: calc(50% - 2px);
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: #d3203f;
+  content: '';
+}
+
+.coupe.debout {
+  top: 0;
+  right: auto;
+  width: 3rem;
+  height: 100%;
+  margin: 0 0 0 -1.5rem;
+}
+
+.coupe.debout::after {
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: auto;
+}
+
+.icones {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.icones button {
+  display: grid;
+  justify-items: center;
+  min-height: 3.1rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.icones svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.barre .pages {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.barre .outils p {
+  margin: 0;
+}
+
+.barre .outils {
+  gap: 0.75rem;
+}
+
+.retablir {
+  display: block;
+  margin: 0 auto;
+}
+
+.suivi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+
+.suivi p {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.encres,
+.epaisseurs {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.epaisseurs button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.7rem;
+}
+
+.epaisseurs i {
+  width: 1.6rem;
+  border-radius: 1rem;
+  background: currentColor;
+}
+
+.epaisseurs [aria-pressed='true'],
+.outils .lien[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.outils .lien[aria-pressed='true'] {
+  padding: 0 0.6rem;
+  border-radius: 0.7rem;
+}
+
+.choix-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.signets li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+}
+
+.signets li > :first-child {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.signets span {
+  color: var(--doux);
+}
+
+.signets:not(:empty) {
+  margin-bottom: 1.25rem;
+}
+
+/* --- Avis sur un patron --- */
+
+.etoiles {
+  display: flex;
+}
+
+.etoiles button {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+/* --- Dossiers et filtres --- */
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.filtres button {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0 0.9rem;
+  border-radius: 1.25rem;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 0 2px var(--trait);
+}
+
+.filtres [aria-pressed='true'] {
+  color: #fff;
+  background: var(--sapin);
+  box-shadow: none;
+}
+
+/* --- Statistiques --- */
+
+.barres {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.barres button {
+  display: grid;
+  grid-template-rows: 1.4rem 9rem auto;
+  justify-items: center;
+  min-width: 0;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.barres .colonne {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-bottom: 1px solid var(--trait);
+}
+
+.barres i {
+  width: min(70%, 1.5rem);
+  border-radius: 4px 4px 0 0;
+  background: var(--sapin);
+  opacity: 0.55;
+}
+
+.barres [aria-pressed='true'] i {
+  opacity: 1;
+}
+
+.barres [aria-pressed='true'] {
+  font-weight: 700;
+}
+
+.barres .date {
+  padding-top: 0.3rem;
+}
+
+.bilan {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--trait);
+}
+
+.bilan span {
+  overflow-wrap: anywhere;
+}
+
+.bilan strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}

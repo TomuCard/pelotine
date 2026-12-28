@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from '../compteurs'
+import { PATRON_VIDE } from '../patrons'
 import type { ProjetComplet } from '../sauvegarde'
 import type { FichierDrive } from './api'
 import { lireArchive, listerArchives, synchroniser, type Appareil, type Distant } from './synchro'
@@ -67,7 +68,7 @@ beforeEach(async () => {
   bonnet = {
     ...nouveauProjet({ nom: 'Bonnet', fil: '', outil: '', notes: '' }),
     photoLe: 7,
-    patrons: [{ id: 'pdf', nom: 'P', type: 'pdf', pages: 4, surligneurs: [] }],
+    patrons: [{ ...PATRON_VIDE, id: 'pdf', nom: 'P', type: 'pdf', pages: 4 }],
   }
   a.poser(bonnet, { pdf: [new Blob(['%PDF'])] }, new Blob(['photo']))
   await synchro(a)

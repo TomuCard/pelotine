@@ -13,6 +13,7 @@ export function FormPatron(props: { projet: Projet; patron?: Patron; fermer: () 
   const { projet, patron, fermer } = props
   const [nom, setNom] = useState(patron?.nom ?? '')
   const [nomChoisi, setNomChoisi] = useState(false)
+  const [note, setNote] = useState(patron?.note ?? null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -27,7 +28,7 @@ export function FormPatron(props: { projet: Projet; patron?: Patron; fermer: () 
       if (patron) {
         reussi = await modifier(projet.id, (p) => ({
           ...p,
-          patrons: p.patrons.map((x) => (x.id === patron.id ? { ...x, nom: choisi } : x)),
+          patrons: p.patrons.map((x) => (x.id === patron.id ? { ...x, nom: choisi, note, avis: texte(f, 'avis') } : x)),
         }))
       } else {
         const fichiers = f.getAll('fichiers').filter((x) => x instanceof File && x.size > 0)
@@ -89,6 +90,31 @@ export function FormPatron(props: { projet: Projet; patron?: Patron; fermer: () 
             }}
           />
         </label>
+        {patron && (
+          <>
+            <fieldset>
+              <legend>Votre note</legend>
+              <div className="etoiles">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={n === 1 ? '1 étoile' : `${n} étoiles`}
+                    aria-pressed={note === n}
+                    // Toucher la même étoile enlève la note.
+                    onClick={() => setNote(note === n ? null : n)}
+                  >
+                    {note !== null && n <= note ? '★' : '☆'}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              Votre avis <small>(facultatif)</small>
+              <textarea name="avis" rows={3} maxLength={1000} defaultValue={patron.avis} />
+            </label>
+          </>
+        )}
         {erreur && (
           <p role="alert" className="danger">
             {erreur}
