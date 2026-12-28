@@ -38,8 +38,12 @@ function lire<T>(magasin: Storage, cle: string): T | null {
   }
 }
 
-// Le jeton dure une heure et disparaît à la fermeture de l'app.
-let jeton = lire<Jeton>(sessionStorage, CLE_JETON)
+/** Pour recevoir ce qui a changé ailleurs pendant que l'app reste ouverte. */
+const INTERVALLE = 60_000
+
+// Le jeton dure une heure. Il est partagé entre les onglets et survit à la fermeture :
+// sinon, chaque nouvel onglet afficherait une vieille version sans rien vérifier.
+let jeton = lire<Jeton>(localStorage, CLE_JETON)
 const jetonValide = () => jeton !== null && jeton.expire > Date.now()
 
 let etat: EtatDrive = {
@@ -66,8 +70,8 @@ function retenir(suite: Partial<Memoire>) {
 
 function changerJeton(nouveau: Jeton | null) {
   jeton = nouveau
-  if (nouveau) sessionStorage.setItem(CLE_JETON, JSON.stringify(nouveau))
-  else sessionStorage.removeItem(CLE_JETON)
+  if (nouveau) localStorage.setItem(CLE_JETON, JSON.stringify(nouveau))
+  else localStorage.removeItem(CLE_JETON)
   publier({ autorise: jetonValide() })
 }
 
@@ -112,9 +116,8 @@ function signaler(erreur: unknown) {
 /** Un seul onglet à la fois, sinon les mêmes fichiers seraient créés deux fois. */
 async function seul(action: () => Promise<void>) {
   if (!navigator.locks) return action()
-  await navigator.locks.request('pelotine-drive', { ifAvailable: true }, async (verrou) => {
-    if (verrou) await action()
-  })
+  // On attend son tour : au rechargement, l'ancienne page tient parfois encore le verrou.
+  await navigator.locks.request('pelotine-drive', action)
 }
 
 export async function sauvegarder() {
@@ -206,6 +209,15 @@ export function activerSauvegardeAuto() {
     clearTimeout(minuterie)
     void sauvegarder()
   })
+  // Connexion, déconnexion ou sauvegarde faites dans un autre onglet.
+  window.addEventListener('storage', ({ key }) => {
+    if (key === CLE_JETON) jeton = lire<Jeton>(localStorage, CLE_JETON)
+    else if (key !== CLE) return
+    publier({ ...VIDE, ...lire<Memoire>(localStorage, CLE), autorise: jetonValide() })
+  })
+  setInterval(() => {
+    if (document.visibilityState === 'visible') void sauvegarder()
+  }, INTERVALLE)
   void sauvegarder()
 }
 

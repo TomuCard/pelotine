@@ -24,13 +24,15 @@ export function Liste({ projets }: { projets: Projet[] }) {
         <BoutonTheme />
       </header>
       <main>
-        {!installee && (
+        {!installee && !drive.active && (
           <p className="info">
             <strong>Installez l'app avant de créer vos projets.</strong> Sur iPhone, l'app
             installée ne retrouve pas ce qui a été créé dans Safari.{' '}
             <a href="#/aide">Voir comment faire</a>
           </p>
         )}
+        {/* Avant la liste : on doit savoir si elle est à jour avant d'ouvrir un projet. */}
+        {drive.active && <EtatSauvegarde projets={projets} />}
         {projets.length === 0 ? (
           <section>
             <h2>Votre premier projet</h2>
@@ -60,7 +62,6 @@ export function Liste({ projets }: { projets: Projet[] }) {
             </ul>
           </details>
         )}
-        {drive.active && <EtatSauvegarde projets={projets} />}
         {!drive.active && projets.length > 0 && (
           <p className={copieEnRetard(projets, derniere, ouverture) ? 'info' : 'discret'}>
             Vos projets sont enregistrés seulement sur cet appareil.{' '}

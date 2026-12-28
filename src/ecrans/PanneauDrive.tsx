@@ -31,18 +31,26 @@ export function EtatSauvegarde({ projets }: { projets: Projet[] }) {
   useGooglePret(!drive.autorise)
   const reste = resteASauvegarder(projets, drive.bases)
   const ancienne = drive.derniere === null || ouverture - drive.derniere > UN_JOUR
-  const alerte = drive.erreur !== null || drive.conflits.length > 0 || (reste && ancienne)
+  // Sans autorisation, l'appareil ignore ce qui a changé ailleurs.
+  const aVerifier = !drive.occupe && !drive.autorise
+  const alerte = aVerifier || drive.erreur !== null || drive.conflits.length > 0 || (reste && ancienne)
 
   return (
     <div className={alerte ? 'info' : 'discret'}>
       <p role="status">
         {drive.occupe
-          ? 'Sauvegarde sur Google Drive en cours…'
+          ? 'Synchronisation avec Google Drive en cours…'
           : drive.derniere === null
             ? "Rien n'est encore sauvegardé sur Google Drive."
-            : `Dernière sauvegarde sur Google Drive : ${quand(drive.derniere)}.`}
-        {!drive.occupe && reste && ' Des changements restent à sauvegarder.'}
+            : `Dernière synchronisation avec Google Drive : ${quand(drive.derniere)}.`}
+        {!drive.occupe && reste && ' Des changements restent à envoyer.'}
       </p>
+      {aVerifier && (
+        <p>
+          Vos autres appareils ont peut-être une version plus récente. Google demande un appui pour
+          la récupérer.
+        </p>
+      )}
       {drive.erreur && <p role="alert">{drive.erreur}</p>}
       {drive.conflits.length > 0 && (
         <p>
@@ -55,7 +63,7 @@ export function EtatSauvegarde({ projets }: { projets: Projet[] }) {
       )}
       {!drive.occupe && (!drive.autorise || drive.erreur) && (
         <button type="button" className="ajout" onClick={() => void connecter()}>
-          Sauvegarder maintenant
+          Synchroniser
         </button>
       )}
     </div>
@@ -96,7 +104,7 @@ export function PanneauDrive(props: {
       <EtatSauvegarde projets={props.projets} />
       {drive.autorise && !drive.occupe && !drive.erreur && (
         <button type="button" className="ajout" onClick={() => void connecter()}>
-          Sauvegarder maintenant
+          Synchroniser
         </button>
       )}
       {drive.autorise && <Archives restaurer={props.restaurer} />}
