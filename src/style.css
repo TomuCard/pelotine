@@ -1,0 +1,100 @@
+:root {
+  --fond: #eef4f1;
+  --encre: #16302c;
+  --sapin: #174a43;
+  --laine: #f2557f;
+  color-scheme: light;
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-size: 106.25%;
+  line-height: 1.5;
+  color: var(--encre);
+  background: var(--fond);
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  padding: calc(2.5rem + env(safe-area-inset-top)) 1.25rem 2.5rem;
+  text-align: center;
+  color: #fff;
+  background: var(--sapin);
+}
+
+h1 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 2.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+header p {
+  max-width: 22rem;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+
+main,
+footer {
+  max-width: 34rem;
+  margin: auto;
+  padding: 0 1.25rem;
+}
+
+section {
+  margin: 2.25rem 0;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+p,
+ol {
+  margin: 0;
+}
+
+ol {
+  padding-left: 1.4rem;
+}
+
+li {
+  padding: 0.15rem 0;
+}
+
+button {
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.5rem;
+  border: 0;
+  border-radius: 0.9rem;
+  font: inherit;
+  font-weight: 650;
+  color: #fff;
+  background: var(--sapin);
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--laine);
+  outline-offset: 3px;
+}
+
+footer {
+  display: flex;
+  gap: 1.5rem;
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+}
+
+footer a {
+  padding: 0.6rem 0;
+  color: var(--sapin);
+}

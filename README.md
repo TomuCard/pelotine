@@ -1,0 +1,196 @@
+# Pelotine
+
+Application gratuite et open source pour suivre ses projets de crochet et de tricot : compteurs de rangs, patrons, chronomètre et sauvegarde sur Google Drive. Elle s'inspire des fonctions de [Compte Rang - Tricot & Crochet](https://play.google.com/store/apps/details?id=com.row_counter&hl=fr), sans en reprendre le nom, le code, les textes ni les images.
+
+**Ouvrir l'app : https://tomucard.github.io/pelotine/**
+
+> **État : le socle est en place, les fonctions de suivi restent à développer.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+
+## Sommaire
+
+1. [Ce qui est décidé](#ce-qui-est-décidé)
+2. [Ce qui reste à décider](#ce-qui-reste-à-décider)
+3. [Étape 0 : préparation](#étape-0--préparation)
+4. [Étape 1 : première version](#étape-1--première-version)
+5. [Étape 2 : patrons avancés](#étape-2--patrons-avancés)
+6. [Étape 3 : outils](#étape-3--outils)
+7. [Étape 4 : création de patrons](#étape-4--création-de-patrons)
+8. [Hors périmètre](#hors-périmètre)
+9. [Points à surveiller](#points-à-surveiller)
+10. [Développer](#développer)
+
+## Ce qui est décidé
+
+- L'app s'appelle **Pelotine**.
+- L'app ne coûte rien à faire tourner.
+- Elle se partage facilement et se met à jour toute seule, sans APK à retélécharger.
+- Elle est uniquement en français.
+- Chaque personne sauvegarde ses projets sur **son propre Google Drive**, dès la première version.
+
+## Ce qui reste à décider
+
+- [ ] La licence open source (MIT pour l'instant, simple et permissive)
+- [ ] Le découpage en étapes, en particulier le contenu de la première version
+- [ ] Le glossaire : abréviations françaises seulement, ou aussi la traduction des abrégés anglais, fréquents dans les patrons
+
+### Choix techniques
+
+| Besoin | Choix | Pourquoi |
+|---|---|---|
+| Type d'app | PWA (app web installable) | Un lien suffit pour l'installer sur Android et iPhone |
+| Interface | React, TypeScript, Vite | Outils gratuits et très répandus |
+| Données sur le téléphone | IndexedDB | Fonctionne hors ligne et accepte les fichiers PDF et photos |
+| Affichage des patrons | PDF.js | Lecture des PDF directement dans l'app |
+| Sauvegarde | API Google Drive | Pas de serveur à gérer |
+| Hébergement | GitHub Pages | Gratuit pour un dépôt public |
+
+## Étape 0 : préparation
+
+**Dépôt et mise en ligne**
+- [x] Créer le dépôt GitHub public avec ce README et la licence
+- [x] Créer le projet React, TypeScript et Vite
+- [x] Mettre en place les tests et la vérification du code
+- [x] Publier automatiquement sur GitHub Pages à chaque nouvelle version
+
+**Installation et mises à jour**
+- [x] Rendre l'app installable (nom, icône, écran de démarrage)
+- [x] La faire fonctionner hors ligne
+- [x] Installer les mises à jour automatiquement, sans interrompre un rang en cours
+- [x] Écrire une courte aide d'installation pour Android et iPhone
+
+**Google**
+- [ ] Créer un projet Google Cloud et activer l'API Drive
+- [ ] Configurer l'écran de connexion Google avec le seul accès `drive.appdata`
+- [x] Publier une page d'accueil et une politique de confidentialité
+- [ ] Passer l'app du mode « Test » au mode « Production » avant de la partager
+- [ ] Faire valider le nom et le logo par Google, si nécessaire
+- [ ] **Tester tôt la connexion Google dans l'app installée, sur un vrai iPhone et un vrai Android**
+
+## Étape 1 : première version
+
+Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses données.
+
+**Projets**
+- [ ] Créer, modifier, dupliquer, archiver et supprimer un projet
+- [ ] Mener plusieurs projets en parallèle
+- [ ] Ajouter une photo, des notes, le fil et la taille de crochet ou d'aiguilles
+- [ ] Demander confirmation avant une suppression et permettre de l'annuler
+
+**Compteurs**
+- [ ] Compter les rangs et les mailles, avec de gros boutons + et −
+- [ ] Annuler la dernière action et corriger la valeur à la main
+- [ ] Créer plusieurs compteurs par projet
+- [ ] Lier des compteurs secondaires au compteur global, avec un rang de départ ou une plage de rangs
+- [ ] Répéter un compteur (par exemple, repartir à 1 tous les 8 rangs)
+- [ ] Afficher un commentaire ou un rappel au bon rang
+- [ ] Garder l'écran allumé pendant l'ouvrage
+
+**Chronomètre**
+- [ ] Démarrer, mettre en pause et reprendre, projet par projet
+- [ ] Garder un temps juste quand l'app est fermée ou l'écran verrouillé
+- [ ] Corriger le temps à la main
+
+**Patrons**
+- [ ] Importer un PDF ou une ou plusieurs photos
+- [ ] Zoomer, changer de page et retrouver sa position à la réouverture
+- [ ] Surligner la ligne en cours, avec plusieurs couleurs
+- [ ] Voir le patron et le compteur sur le même écran
+
+**Sauvegarde Google Drive**
+- [ ] Se connecter et se déconnecter de Google
+- [ ] Sauvegarder projets, compteurs, temps et patrons
+- [ ] Sauvegarder après chaque changement quand c'est possible, sinon au retour de la connexion
+- [ ] Afficher « Dernière sauvegarde : … » et prévenir si elle est trop ancienne
+- [ ] Proposer un bouton de reconnexion quand l'accès Google expire
+- [ ] Tout restaurer sur un nouveau téléphone
+- [ ] Gérer le cas où deux appareils ont modifié le même projet, sans rien écraser en silence
+- [ ] Conserver plusieurs sauvegardes précédentes
+- [ ] Prévenir si le Drive est plein
+
+**Secours sans compte Google**
+- [ ] Exporter tous les projets dans un fichier et les réimporter
+- [ ] Demander au navigateur de protéger les données locales contre l'effacement automatique
+
+**La première version est prête quand :**
+- [ ] un projet complet peut être suivi en mode avion ;
+- [ ] les données effacées d'un téléphone sont retrouvées depuis Google Drive ;
+- [ ] une mise à jour arrive sans réinstallation et sans perte de données ;
+- [ ] tout cela a été testé sur Android et sur iPhone.
+
+## Étape 2 : patrons avancés
+
+**Annotations**
+- [ ] Écrire du texte et dessiner sur un patron
+- [ ] Poser des signets
+- [ ] Noter un patron et garder un avis personnel
+
+**Grilles**
+- [ ] Surligner une grille rang par rang et maille par maille
+- [ ] Ajouter le mode C2C (coin à coin)
+
+**Retouche**
+- [ ] Recadrer et tourner une page
+- [ ] Découper un patron et recomposer les morceaux
+
+**Autres imports**
+- [ ] Importer une page web et la convertir en PDF
+- [ ] Importer depuis Ravelry
+- [ ] Choisir un petit relais en ligne gratuit pour ces deux imports
+
+**Organisation et suivi**
+- [ ] Ranger les projets dans des dossiers et les filtrer
+- [ ] Voir ses statistiques par jour, semaine et mois
+
+## Étape 3 : outils
+
+- [ ] Convertir les unités
+- [ ] Convertir les tailles de crochets, d'aiguilles et les épaisseurs de fil
+- [ ] Adapter un patron à son échantillon
+- [ ] Répartir les augmentations et les diminutions
+- [ ] Consulter un glossaire des abréviations
+- [ ] Gérer son stock de fils et de matériel
+- [ ] Calculer le coût d'un projet pour soi
+
+## Étape 4 : création de patrons
+
+- [ ] Écrire ses propres patrons, avec images et vidéos
+- [ ] Les exporter et les partager en PDF
+- [ ] Transformer une image en grille, avec choix de la taille et du nombre de couleurs
+- [ ] Configurer les compteurs à partir des instructions d'un patron, avec un assistant
+
+Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à étudier séparément, seulement s'il peut rester gratuit.
+
+## Hors périmètre
+
+- Chat, forum et recherche d'utilisateurs à proximité
+- Mode vendeur (clients et coûts de vente)
+- Montres connectées, widgets et mode sombre
+- Commande vocale
+- Toute autre langue que le français pour l'interface
+
+## Points à surveiller
+
+- **Reconnexion à Google.** Sans serveur, l'accès à Drive est de courte durée et son renouvellement demande [une action de la personne](https://developers.google.com/identity/oauth2/web/guides/use-token-model). La sauvegarde ne peut donc pas être totalement invisible.
+- **Mode « Test » de Google.** Il est limité à 100 personnes et les autorisations [expirent au bout de 7 jours](https://support.google.com/cloud/answer/15549945). Il convient au développement, pas au partage.
+- **Accès demandé à Drive.** `drive.appdata` est [classé non sensible par Google](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) et se limite aux données de l'app. Il faut vérifier ce que deviennent ces données si la personne retire l'accès à l'app, et l'en avertir.
+- **Effacement local.** Safari peut [effacer les données d'un site](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) sans interaction pendant 7 jours d'utilisation du navigateur. Il faut encourager l'installation sur l'écran d'accueil et la sauvegarde Drive.
+- **Limites de GitHub Pages.** [1 Go par site et environ 100 Go de trafic par mois](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). Les patrons des utilisateurs n'y sont jamais stockés, donc cela devrait largement suffire.
+- **Droits d'auteur.** Ne jamais mettre dans le dépôt public un patron dont on n'a pas les droits, même pour un test.
+
+## Développer
+
+Il faut [Node.js](https://nodejs.org) 22.
+
+```sh
+npm install
+npm run dev      # lancer l'app en local
+npm test         # lancer les tests
+npm run lint     # vérifier le code
+npm run build    # construire la version à publier
+```
+
+Chaque envoi sur la branche `main` est vérifié, puis publié sur GitHub Pages. L'app installée cherche les nouvelles versions à son ouverture, puis toutes les heures. Elle les installe quand elle passe en arrière-plan.
+
+## Licence
+
+[MIT](LICENSE)
