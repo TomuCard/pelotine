@@ -18,10 +18,10 @@ export function Aide() {
                 Installer l'app
               </button>
             )}
-            <h2>Sur Android, avec Chrome</h2>
+            <h2>Sur Android, avec Chrome ou Firefox</h2>
             <ol>
-              <li>Ouvrez le menu ⋮ en haut à droite.</li>
-              <li>Touchez « Ajouter à l'écran d'accueil » ou « Installer l'application ».</li>
+              <li>Ouvrez le menu ⋮ du navigateur.</li>
+              <li>Touchez « Ajouter à l'écran d'accueil » ou « Installer ».</li>
             </ol>
             <h2>Sur iPhone, avec Safari</h2>
             <ol>
