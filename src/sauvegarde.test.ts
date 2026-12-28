@@ -18,6 +18,10 @@ test('tout ce qui est exporté revient à l’identique', async () => {
     dossier: 'Cadeaux',
     journal: { '2026-12-28': { rangs: 3, temps: 1000 } },
     rappels: [{ id: 'r', texte: 'Couleur', rang: 3, intervalle: null }],
+    laines: [
+      { id: 'm', nom: 'Lin', pelotes: 2.5, prix: 495 },
+      { id: 'n', nom: 'Coton', pelotes: 1, prix: null },
+    ],
     patrons: [
       {
         id: 'a', nom: 'PDF', type: 'pdf', pages: 3, note: 4, avis: 'Clair',
@@ -61,14 +65,21 @@ test('tout ce qui est exporté revient à l’identique', async () => {
 
 test('une sauvegarde de la version 1 se lit toujours', () => {
   const p = projet({ patrons: [{ ...PATRON_VIDE, id: 'a', nom: 'P', type: 'pdf', pages: 3 }] })
-  const { dossier, journal, ...ancien } = p
-  expect([dossier, journal]).toEqual(['', {}])
+  const { dossier, journal, laines, ...ancien } = p
+  expect([dossier, journal, laines]).toEqual(['', {}, []])
   const surligneur = { id: 's', page: 2, y: 0.4, h: 0.02, couleur: 'rose' }
   const patrons = [{ id: 'a', nom: 'P', type: 'pdf', pages: 3, surligneurs: [surligneur] }]
   const [lu] = lireTexte(
     JSON.stringify({ format: 'pelotine', version: 1, projets: [{ ...ancien, patrons }] }),
   )
   expect(lu).toEqual({ ...p, patrons: [{ ...p.patrons[0], surligneurs: [{ ...surligneur, quart: 0 }] }] })
+})
+
+test('une sauvegarde de la version 2 se lit toujours', () => {
+  const p = projet({ dossier: 'Cadeaux' })
+  const { laines, ...ancien } = p
+  expect(laines).toEqual([])
+  expect(lireTexte(JSON.stringify({ format: 'pelotine', version: 2, projets: [ancien] }))).toEqual([p])
 })
 
 test('un chronomètre en marche est figé à l’heure de l’export', async () => {

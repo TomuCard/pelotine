@@ -1,6 +1,7 @@
 /** Règles de comptage : fonctions pures, sans affichage ni stockage. */
 import { basculer, CHRONO_VIDE, corriger, type Chrono } from './chrono'
 import { noterCorrection, noterRangs, noterSeance, type Journal } from './journal'
+import type { Laine } from './laines'
 import type { Patron } from './patrons'
 
 export interface CompteurLibre {
@@ -56,6 +57,7 @@ export interface Projet {
   rang: number
   compteurs: Compteur[]
   rappels: Rappel[]
+  laines: Laine[]
   chrono: Chrono
   patrons: Patron[]
   historique: Instantane[]
@@ -86,6 +88,7 @@ export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'no
       },
     ],
     rappels: [],
+    laines: [],
     chrono: CHRONO_VIDE,
     patrons: [],
     historique: [],
@@ -93,7 +96,7 @@ export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'no
   }
 }
 
-/** Même ouvrage à refaire : compteurs et chronomètre repartent de zéro. */
+/** Même ouvrage à refaire : compteurs, chronomètre et pelotes utilisées repartent de zéro. */
 export function dupliquer(projet: Projet): Projet {
   const maintenant = Date.now()
   return {
@@ -105,6 +108,7 @@ export function dupliquer(projet: Projet): Projet {
     modifieLe: maintenant,
     rang: 0,
     compteurs: projet.compteurs.map((c) => (c.type === 'libre' ? { ...c, valeur: 0 } : c)),
+    laines: projet.laines.map((l) => ({ ...l, pelotes: 0 })),
     chrono: CHRONO_VIDE,
     // Chaque copie a ses propres fichiers, pour pouvoir supprimer l'une sans l'autre.
     patrons: projet.patrons.map((p) => ({

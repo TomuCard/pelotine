@@ -67,6 +67,20 @@ test('un projet se crée en choisissant crochet ou aiguilles', async () => {
   await screen.findByText('Aiguilles 4 mm')
 })
 
+test('les pelotes et leur prix donnent le coût du projet', async () => {
+  const projet = nouveauProjet({ nom: 'Pull', fil: 'Mérinos', outil: '', notes: '' })
+  await enregistrer(projet)
+  window.location.hash = `#/projet/${projet.id}`
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajouter des pelotes' }))
+  expect((screen.getByLabelText('Fil') as HTMLInputElement).value).toBe('Mérinos')
+  fireEvent.change(screen.getByLabelText('Pelotes utilisées'), { target: { value: '2,5' } })
+  fireEvent.change(screen.getByLabelText(/^Prix/), { target: { value: '4,90' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  const total = await screen.findByText('Coût du projet')
+  expect(total.closest('p')!.textContent).toMatch(/2,5 pelotes12,25\s€/)
+})
+
 test('le thème sombre s’active et se retient', async () => {
   render(<App />)
   const bouton = await screen.findByRole('button', { name: 'Thème sombre' })

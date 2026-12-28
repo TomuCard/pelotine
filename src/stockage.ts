@@ -30,7 +30,7 @@ function publier(suite: Partial<Etat>) {
   abonnes.forEach((prevenir) => prevenir())
 }
 
-const base = openDB<Schema>('pelotine', 3, {
+const base = openDB<Schema>('pelotine', 4, {
   async upgrade(db, ancienne, _nouvelle, tx) {
     if (ancienne < 1) {
       db.createObjectStore('projets', { keyPath: 'id' })
@@ -60,6 +60,10 @@ const base = openDB<Schema>('pelotine', 3, {
           })),
         })
       }
+    }
+    if (ancienne < 4) {
+      const projets = tx.objectStore('projets')
+      for (const p of await projets.getAll()) await projets.put({ ...p, laines: [] })
     }
   },
   // Un autre onglet a une version plus récente de l'app : on lui laisse la place.

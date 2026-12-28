@@ -10,11 +10,11 @@ test('les projets des versions précédentes survivent à la mise à jour', asyn
       db.createObjectStore('photos')
     },
   })
-  const { chrono, patrons, ...ancien } = {
+  const { chrono, patrons, laines, ...ancien } = {
     ...nouveauProjet({ nom: 'Écharpe', fil: '', outil: '', notes: '' }),
     rang: 42,
   }
-  expect([chrono, patrons]).toBeTruthy()
+  expect([chrono, patrons, laines]).toBeTruthy()
   await v1.put('projets', ancien)
   v1.close()
   // Puis la version 2, avec un patron surligné.
@@ -40,13 +40,14 @@ test('les projets des versions précédentes survivent à la mise à jour', asyn
   await vi.waitFor(async () => {
     expect(await modifier(ancien.id, (p) => (projet = p))).toBe(true)
   })
-  expect(projet).toMatchObject({ nom: 'Écharpe', rang: 42, chrono: { cumul: 0 }, patrons: [], dossier: '', journal: {} })
+  expect(projet).toMatchObject({ nom: 'Écharpe', rang: 42, chrono: { cumul: 0 }, patrons: [], dossier: '', journal: {}, laines: [] })
 
   await vi.waitFor(() => expect(lireEtat().projets).toHaveLength(2))
   expect(lireEtat().projets!.find((p) => p.id === 'v2')).toEqual({
     ...deuxieme,
     dossier: '',
     journal: {},
+    laines: [],
     patrons: [{ ...PATRON_VIDE, ...deuxieme.patrons[0], surligneurs: [{ ...surligneur, quart: 0 }] }],
   })
 

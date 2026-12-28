@@ -152,7 +152,7 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [ ] Répartir les augmentations et les diminutions
 - [ ] Consulter un glossaire des abréviations
 - [ ] Gérer son stock de fils et de matériel
-- [ ] Calculer le coût d'un projet pour soi
+- [x] Calculer le coût d'un projet pour soi, avec le nombre de pelotes et leur prix
 
 ## Étape 4 : création de patrons
 
