@@ -501,10 +501,21 @@ summary {
 
 .montant {
   font-variant-numeric: tabular-nums;
+  position: relative;
   white-space: nowrap;
 }
 
+.montant svg {
+  position: absolute;
+  inset: 0;
+  width: 1.15em;
+  height: 1.15em;
+  margin: auto;
+  color: var(--encre);
+}
+
 .floute {
+  opacity: 0.6;
   filter: blur(0.35em);
   -webkit-user-select: none;
   user-select: none;
