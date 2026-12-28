@@ -1,10 +1,14 @@
 import type { Projet } from '../compteurs'
 import type { Patron } from '../patrons'
+import { dupliquer, imagesDe, type CreationComplete } from '../creations'
 import {
+  ecrireCreation,
   ecrireStock,
   ecrireTexte,
   lireTexte,
+  lireTexteCreation,
   lireTexteStock,
+  sansImagesPerdues,
   type ProjetComplet,
 } from '../sauvegarde'
 import { empreinte, type Article } from '../stock'
@@ -17,8 +21,11 @@ import type { Drive, FichierDrive } from './api'
  *   patron-<id>-<n>      une page de patron, jamais modifiée
  *   archive-<jour>       tous les projets en texte, une fois par jour
  *   stock                tous les articles du stock ; le plus récent de chacun gagne
+ *   creation-<id>        un patron écrit dans l'app ; `version` = modifieLe. Supprimé, il
+ *                        reste, vide, pour que les autres appareils le sachent
+ *   image-<id>           une image d'un de ces patrons, jamais modifiée
  *
- * Pour chaque projet, on compare trois versions : celle de l'appareil, celle du
+ * Pour chaque projet et chaque création, on compare trois versions : celle de l'appareil, celle du
  * Drive, et la « base », la dernière vue identique des deux côtés.
  */
 const SUPPRIME = 'supprime'
@@ -38,10 +45,14 @@ export interface Appareil {
   /** Garde la version la plus récente de chaque article, et renvoie le résultat. */
   fusionnerStock: (recus: Article[]) => Promise<Article[]>
   noterStock: (empreinte: string) => void
+  lireCreations: () => Promise<CreationComplete[]>
+  appliquerCreation: (c: CreationComplete, attendu: number | null) => Promise<boolean>
+  lireBasesCreations: () => Record<string, string>
+  noterBaseCreation: (id: string, version: string) => void
 }
 
 export interface Bilan {
-  /** Projets modifiés des deux côtés : la version du Drive a été gardée en copie. */
+  /** Projets et créations modifiés des deux côtés : la version du Drive est gardée en copie. */
   conflits: string[]
 }
 
@@ -199,6 +210,7 @@ export async function synchroniser(
   }
 
   await synchroniserStock(drive, index, appareil)
+  await synchroniserCreations(drive, index, appareil, bilan)
   await archiver(drive, index, appareil, maintenant)
   return bilan
 }
@@ -214,6 +226,79 @@ async function synchroniserStock(drive: Distant, index: Index, appareil: Apparei
     await drive.envoyer('stock', contenu, {}, fichier?.id)
   }
   appareil.noterStock(suivante)
+}
+
+async function synchroniserCreations(
+  drive: Distant,
+  index: Index,
+  appareil: Appareil,
+  bilan: Bilan,
+) {
+  const locales = new Map((await appareil.lireCreations()).map((c) => [c.creation.id, c]))
+  const bases = appareil.lireBasesCreations()
+
+  async function envoyer(complete: CreationComplete) {
+    const { images } = complete
+    const creation = sansImagesPerdues(complete)
+    // Les images d'abord : le texte ne doit jamais citer un fichier absent.
+    for (const image of imagesDe(creation)) {
+      const nom = `image-${image}`
+      if (!index.has(nom)) index.set(nom, await drive.envoyer(nom, images[image]))
+    }
+    const nom = `creation-${creation.id}`
+    const version = String(creation.modifieLe)
+    const contenu = new Blob([ecrireCreation(creation)], { type: 'application/json' })
+    const fichier = await drive.envoyer(nom, contenu, { version }, index.get(nom)?.id)
+    index.set(nom, { ...fichier, name: nom, appProperties: { version } })
+    appareil.noterBaseCreation(creation.id, version)
+  }
+
+  async function recevoirCreation(fichier: FichierDrive): Promise<CreationComplete> {
+    const creation = lireTexteCreation(await (await drive.telecharger(fichier.id)).text())
+    const images: Record<string, Blob> = {}
+    for (const image of imagesDe(creation)) {
+      const piece = index.get(`image-${image}`)
+      if (!piece) throw new Error(`Absente du Drive : image-${image}`)
+      images[image] = new Blob([await drive.telecharger(piece.id)], { type: 'image/jpeg' })
+    }
+    return { creation, images }
+  }
+
+  const ids = new Set(locales.keys())
+  for (const nom of index.keys()) if (nom.startsWith('creation-')) ids.add(nom.slice(9))
+
+  for (const id of ids) {
+    const locale = locales.get(id)
+    const versionLocale = locale ? String(locale.creation.modifieLe) : null
+    const fichier = index.get(`creation-${id}`)
+    const versionDrive = fichier?.appProperties?.version ?? null
+    const base = bases[id] ?? null
+
+    if (versionLocale === versionDrive) {
+      if (base !== versionDrive) appareil.noterBaseCreation(id, versionDrive!)
+      continue
+    }
+    if (locale && (!fichier || versionDrive === null || versionDrive === base)) {
+      await envoyer(locale)
+      continue
+    }
+    const distante = await recevoirCreation(fichier!)
+    const conflit = locale !== undefined && versionLocale !== base
+    // Une suppression ne l'emporte jamais sur un changement fait ailleurs.
+    if (!conflit || locale.creation.supprime) {
+      if (await appareil.appliquerCreation(distante, locale?.creation.modifieLe ?? null)) {
+        appareil.noterBaseCreation(id, versionDrive ?? String(distante.creation.modifieLe))
+      }
+      continue
+    }
+    if (!distante.creation.supprime) {
+      const copie = dupliquer(distante, `${distante.creation.nom} (autre appareil)`)
+      if (!(await appareil.appliquerCreation(copie, null))) continue
+      await envoyer(copie)
+      bilan.conflits.push(locale.creation.nom)
+    }
+    await envoyer(locale)
+  }
 }
 
 /** Une archive par jour, puis ménage des archives et des pièces devenues inutiles. */
@@ -234,13 +319,18 @@ async function archiver(drive: Distant, index: Index, appareil: Appareil, mainte
 
   const utiles = new Set<string>()
   for (const [n, fichier] of index) {
+    if (n.startsWith('creation-')) {
+      const texte = await (await drive.telecharger(fichier.id)).text()
+      imagesDe(lireTexteCreation(texte)).forEach((image) => utiles.add(`image-${image}`))
+      continue
+    }
     const projet = n.startsWith('projet-') && fichier.appProperties?.version !== SUPPRIME
     if (!projet && !n.startsWith('archive-')) continue
     const texte = await (await drive.telecharger(fichier.id)).text()
     lireTexte(texte).forEach((p) => nomsPieces(p).forEach((piece) => utiles.add(piece)))
   }
   for (const [n, fichier] of index) {
-    if (!/^(photo|patron)-/.test(n) || utiles.has(n)) continue
+    if (!/^(photo|patron|image)-/.test(n) || utiles.has(n)) continue
     // Trop récente : un autre appareil est peut-être en train d'envoyer son projet.
     if (maintenant - Date.parse(fichier.createdTime ?? '') > UN_JOUR) {
       await drive.supprimer(fichier.id)

@@ -12,6 +12,10 @@ export function useRoute() {
   return chemin.replace(/^#\/?/, '').split('/').filter(Boolean)
 }
 
+export function allerVers(chemin: string) {
+  window.location.hash = `#/${chemin}`
+}
+
 /** Remplace la page actuelle : « retour » ne ramène pas à un formulaire déjà validé. */
 export function remplacerPar(chemin: string) {
   window.location.replace(`#/${chemin}`)

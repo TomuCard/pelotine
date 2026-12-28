@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
 import { PATRON_VIDE } from './patrons'
+import { imagesDe, type Creation, type CreationComplete } from './creations'
 import type { ProjetComplet } from './sauvegarde'
 import { fusionner, retirer, type Article } from './stock'
 import { noterSuppression } from './suppressions'
@@ -10,9 +11,10 @@ import { noterSuppression } from './suppressions'
 interface Schema extends DBSchema {
   projets: { key: string; value: Projet }
   photos: { key: string; value: Blob }
-  /** Pages d'un patron : un seul PDF, ou une photo par page. */
+  /** Pages d'un patron : un seul PDF, ou une photo par page. Aussi les images des créations. */
   fichiers: { key: string; value: Blob[] }
   stock: { key: string; value: Article }
+  creations: { key: string; value: Creation }
 }
 
 export interface Etat {
@@ -20,10 +22,12 @@ export interface Etat {
   projets: Projet[] | null
   /** Avec les articles supprimés, que les autres appareils doivent connaître. */
   stock: Article[]
+  /** Patrons écrits dans l'app, avec les supprimés, pour la même raison. */
+  creations: Creation[]
   erreur: string | null
 }
 
-let etat: Etat = { projets: null, stock: [], erreur: null }
+let etat: Etat = { projets: null, stock: [], creations: [], erreur: null }
 const abonnes = new Set<() => void>()
 /** Prévient les autres onglets ouverts sur Pelotine. */
 const canal = new BroadcastChannel('pelotine')
@@ -34,7 +38,7 @@ function publier(suite: Partial<Etat>) {
   abonnes.forEach((prevenir) => prevenir())
 }
 
-const base = openDB<Schema>('pelotine', 5, {
+const base = openDB<Schema>('pelotine', 6, {
   async upgrade(db, ancienne, _nouvelle, tx) {
     if (ancienne < 1) {
       db.createObjectStore('projets', { keyPath: 'id' })
@@ -70,6 +74,13 @@ const base = openDB<Schema>('pelotine', 5, {
       for (const p of await projets.getAll()) await projets.put({ ...p, laines: [] })
     }
     if (ancienne < 5) db.createObjectStore('stock', { keyPath: 'id' })
+    if (ancienne < 6) {
+      db.createObjectStore('creations', { keyPath: 'id' })
+      const projets = tx.objectStore('projets')
+      for (const p of await projets.getAll()) {
+        await projets.put({ ...p, rappels: p.rappels.map((r) => ({ ...r, fin: null })) })
+      }
+    }
   },
   // Un autre onglet a une version plus récente de l'app : on lui laisse la place.
   blocking: (_actuelle, _bloquee, evenement) => {
@@ -81,7 +92,11 @@ const base = openDB<Schema>('pelotine', 5, {
 async function charger() {
   try {
     const db = await base
-    publier({ projets: await db.getAll('projets'), stock: await db.getAll('stock') })
+    publier({
+      projets: await db.getAll('projets'),
+      stock: await db.getAll('stock'),
+      creations: await db.getAll('creations'),
+    })
   } catch {
     publier({
       erreur:
@@ -325,6 +340,121 @@ export const retirerDuStock = (id: string, pelotes: number) =>
   ecrire(async () => {
     await changerStock((actuels) => actuels.map((a) => (a.id === id ? retirer(a, pelotes) : a)))
   })
+
+// --- Patrons écrits dans l'app ---
+
+function remplacerCreation(creation: Creation) {
+  publier({ creations: [...etat.creations.filter((c) => c.id !== creation.id), creation] })
+}
+
+/** Remplace une création et range ses images. Celles qui ne servent plus sont supprimées. */
+async function rangerCreation(
+  id: string,
+  changer: (actuelle: Creation | undefined) => Creation | null,
+  images: Record<string, Blob>,
+) {
+  const tx = (await base).transaction(['creations', 'fichiers'], 'readwrite')
+  const actuelle = await tx.objectStore('creations').get(id)
+  const suivante = changer(actuelle)
+  if (suivante && suivante !== actuelle) {
+    const utiles = new Set(imagesDe(suivante))
+    for (const image of actuelle ? imagesDe(actuelle) : []) {
+      if (!utiles.has(image)) void tx.objectStore('fichiers').delete(image)
+    }
+    for (const [image, blob] of Object.entries(images)) {
+      void tx.objectStore('fichiers').put([blob], image)
+    }
+    void tx.objectStore('creations').put(suivante)
+  }
+  await tx.done
+  if (suivante && suivante !== actuelle) remplacerCreation(suivante)
+  return suivante !== null
+}
+
+const datee = (c: Creation, avant = 0): Creation => ({
+  ...c,
+  modifieLe: Math.max(Date.now(), avant + 1),
+})
+
+/** Ajoute ou remplace ces créations, datées de maintenant pour l'emporter partout. */
+export const enregistrerCreations = (completes: CreationComplete[]) =>
+  ecrire(async () => {
+    for (const { creation, images } of completes) {
+      await rangerCreation(creation.id, (avant) => datee(creation, avant?.modifieLe), images)
+    }
+  })
+
+/** Relit la création juste avant de la changer, comme `modifier` pour un projet. */
+export const modifierCreation = (
+  id: string,
+  changer: (creation: Creation) => Creation,
+  images: Record<string, Blob> = {},
+) =>
+  ecrire(async () => {
+    const trouvee = await rangerCreation(
+      id,
+      (actuelle) => {
+        if (!actuelle || actuelle.supprime) return null
+        const suivante = changer(actuelle)
+        return suivante === actuelle ? actuelle : datee(suivante, actuelle.modifieLe)
+      },
+      images,
+    )
+    if (!trouvee) throw new Error('Création introuvable')
+  })
+
+export const supprimerCreation = (id: string) =>
+  modifierCreation(id, (c) => ({ ...c, blocs: [], supprime: true }))
+
+export async function lireImage(id: string) {
+  return (await lirePages(id))?.[0]
+}
+
+export async function completerCreation(creation: Creation): Promise<CreationComplete> {
+  const images: Record<string, Blob> = {}
+  for (const id of imagesDe(creation)) {
+    const image = await lireImage(id)
+    if (image) images[id] = image
+  }
+  return { creation, images }
+}
+
+export async function lireCreations(): Promise<CreationComplete[]> {
+  return Promise.all((await (await base).getAll('creations')).map(completerCreation))
+}
+
+/** Comme `appliquerDistant`, pour une création. */
+export async function appliquerCreation(complete: CreationComplete, attendu: number | null) {
+  const { creation, images } = complete
+  const faite = await rangerCreation(
+    creation.id,
+    (locale) => ((locale?.modifieLe ?? null) === attendu ? creation : null),
+    images,
+  )
+  if (faite) canal.postMessage(null)
+  return faite
+}
+
+export function useImage(id: string | null) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (id === null) return
+    let adresse: string | null = null
+    let abandonne = false
+    lireImage(id)
+      .then((image) => {
+        if (!image || abandonne) return
+        adresse = URL.createObjectURL(image)
+        setUrl(adresse)
+      })
+      .catch(() => {})
+    return () => {
+      abandonne = true
+      if (adresse) URL.revokeObjectURL(adresse)
+    }
+  }, [id])
+  return url
+}
 
 export function surChangement(prevenir: () => void) {
   abonnes.add(prevenir)

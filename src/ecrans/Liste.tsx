@@ -16,7 +16,7 @@ export function Liste({ projets }: { projets: Projet[] }) {
   const { installee } = useInstallation()
   const [ouverture] = useState(Date.now)
   const derniere = lireDerniereCopie()
-  const { stock } = useStockage()
+  const { stock, creations } = useStockage()
   const drive = useDrive()
   const [filtre, setFiltre] = useState(dernierFiltre)
   function changerFiltre(suivant: Filtre) {
@@ -83,6 +83,9 @@ export function Liste({ projets }: { projets: Projet[] }) {
         <a className="bouton" href="#/nouveau">
           Nouveau projet
         </a>
+        <a className="ajout" href="#/creations">
+          Mes patrons et grilles
+        </a>
         <a className="ajout" href="#/outils">
           Outils et stock
         </a>
@@ -96,8 +99,8 @@ export function Liste({ projets }: { projets: Projet[] }) {
             </ul>
           </details>
         )}
-        {!drive.active && projets.length + stock.length > 0 && (
-          <p className={copieEnRetard([...projets, ...stock], derniere, ouverture) ? 'info' : 'discret'}>
+        {!drive.active && projets.length + stock.length + creations.length > 0 && (
+          <p className={copieEnRetard([...projets, ...stock, ...creations], derniere, ouverture) ? 'info' : 'discret'}>
             Vos projets sont enregistrés seulement sur cet appareil.{' '}
             {derniere === null
               ? "Vous n'en avez encore aucune copie."

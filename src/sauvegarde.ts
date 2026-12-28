@@ -5,6 +5,19 @@ import { basculerChrono, type Compteur, type Projet, type Rappel } from './compt
 import type { Assemblage, Feuille } from './feuilles'
 import { quart, type Point, type Rect } from './geometrie'
 import { CASES_MAX, COINS, type Coin, type Grille } from './grilles'
+import {
+  COTE_MAX,
+  FORME_MAX,
+  FORME_MIN,
+  imagesDe,
+  lireAdresse,
+  teinteDe,
+  TEINTES_MAX,
+  type Bloc,
+  type Creation,
+  type CreationComplete,
+  type GrilleDessinee,
+} from './creations'
 import type { Journal } from './journal'
 import type { Laine } from './laines'
 import { GENRES, type Article, type Genre } from './stock'
@@ -28,11 +41,16 @@ export interface ProjetComplet {
  *   3 : pelotes utilisées et leur prix.
  *   4 : stock, dans le fichier exporté seulement. Les projets n'ont pas changé :
  *       leur texte dans le Drive reste en version 3, que l'app d'avant sait lire.
+ *   5 : patrons écrits dans l'app, dans leurs propres fichiers, et dernier rang d'un
+ *       rappel. Un projet sans rappel de ce genre reste en version 3 dans le Drive.
  */
-const VERSION = 4
-const VERSION_PROJETS = 3
+const VERSION = 5
+const VERSION_STOCK = 4
+const versionProjets = (projets: Projet[]) =>
+  projets.some((p) => p.rappels.some((r) => r.fin !== null)) ? 5 : 3
 const SOMMAIRE = 'pelotine.json'
 const cheminPhoto = (projet: Projet) => `photos/${projet.id}.jpg`
+const cheminImage = (image: string) => `images/${image}.jpg`
 const cheminPage = (patron: Patron, i: number) =>
   `patrons/${patron.id}/${i + 1}.${patron.type === 'pdf' ? 'pdf' : 'jpg'}`
 
@@ -43,6 +61,7 @@ const octets = async (b: Blob) => new Uint8Array(await b.arrayBuffer())
 export async function exporter(
   complets: ProjetComplet[],
   stock: Article[] = [],
+  creations: CreationComplete[] = [],
   maintenant = Date.now(),
 ) {
   const contenu: Zippable = {}
@@ -62,8 +81,20 @@ export async function exporter(
       }
     }
   }
+  for (const { images } of creations) {
+    for (const [id, image] of Object.entries(images)) {
+      contenu[cheminImage(id)] = [await octets(image), { level: 0 }]
+    }
+  }
   contenu[SOMMAIRE] = strToU8(
-    JSON.stringify({ format: 'pelotine', version: VERSION, creeLe: maintenant, projets, stock }),
+    JSON.stringify({
+      format: 'pelotine',
+      version: VERSION,
+      creeLe: maintenant,
+      projets,
+      stock,
+      creations: creations.map(sansImagesPerdues),
+    }),
   )
   return new Blob([zipSync(contenu)], { type: 'application/zip' })
 }
@@ -71,6 +102,7 @@ export async function exporter(
 export interface Contenu {
   projets: ProjetComplet[]
   stock: Article[]
+  creations: CreationComplete[]
 }
 
 export async function lireSauvegarde(fichier: Blob): Promise<Contenu> {
@@ -102,7 +134,13 @@ export async function lireSauvegarde(fichier: Blob): Promise<Contenu> {
         ]),
       ),
     }))
-    return { projets, stock: listeFacultative(sommaire.stock, lireArticle) }
+    const creations = listeFacultative(sommaire.creations, lireCreation).map((creation) => ({
+      creation,
+      images: Object.fromEntries(
+        imagesDe(creation).map((id) => [id, extraire(cheminImage(id), 'image/jpeg')]),
+      ),
+    }))
+    return { projets, stock: listeFacultative(sommaire.stock, lireArticle), creations }
   } catch {
     throw new ErreurSauvegarde("Cette sauvegarde est incomplète. Rien n'a été importé.")
   }
@@ -110,7 +148,7 @@ export async function lireSauvegarde(fichier: Blob): Promise<Contenu> {
 
 /** Projets en texte, sans leurs fichiers : le format des fichiers Google Drive. */
 export const ecrireTexte = (projets: Projet[]) =>
-  JSON.stringify({ format: 'pelotine', version: VERSION_PROJETS, projets })
+  JSON.stringify({ format: 'pelotine', version: versionProjets(projets), projets })
 
 export function lireTexte(texte: string): Projet[] {
   const sommaire = objet(JSON.parse(texte))
@@ -120,12 +158,28 @@ export function lireTexte(texte: string): Projet[] {
 
 /** Le stock a son propre fichier dans le Drive, que l'app d'avant laisse tranquille. */
 export const ecrireStock = (stock: Article[]) =>
-  JSON.stringify({ format: 'pelotine', version: VERSION, stock })
+  JSON.stringify({ format: 'pelotine', version: VERSION_STOCK, stock })
 
 export function lireTexteStock(texte: string): Article[] {
   const sommaire = objet(JSON.parse(texte))
   verifierVersion(sommaire)
   return liste(sommaire.stock, lireArticle)
+}
+
+/** Une image absente de l'appareil ne peut pas être copiée : son bloc non plus. */
+export const sansImagesPerdues = ({ creation, images }: CreationComplete): Creation => ({
+  ...creation,
+  blocs: creation.blocs.filter((b) => b.type !== 'image' || images[b.image]),
+})
+
+/** Chaque création a son propre fichier dans le Drive, que l'app d'avant laisse tranquille. */
+export const ecrireCreation = (creation: Creation) =>
+  JSON.stringify({ format: 'pelotine', version: VERSION, creation })
+
+export function lireTexteCreation(texte: string): Creation {
+  const sommaire = objet(JSON.parse(texte))
+  verifierVersion(sommaire)
+  return lireCreation(objet(sommaire.creation))
 }
 
 function verifierVersion({ version }: Objet) {
@@ -184,6 +238,7 @@ const lireRappel = (o: Objet): Rappel => ({
   texte: chaine(o.texte),
   rang: entier(o.rang),
   intervalle: ouNul(o.intervalle, (v) => entier(v, 1)),
+  fin: facultatif(o.fin, null, (v) => ouNul(v, entier)),
 })
 
 /** Pour ce qui n'existait pas dans les premières versions. */
@@ -319,6 +374,55 @@ function lirePatron(o: Objet): Patron {
   }
 }
 
+function lireGrilleDessinee(o: Objet): GrilleDessinee {
+  const palette = liste(o.palette, (t) => {
+    if (!/^#[0-9a-f]{6}$/i.test(chaine(t.couleur))) throw new Error('Couleur attendue')
+    return { couleur: t.couleur as string, nom: chaine(t.nom) }
+  })
+  const lignes = Array.isArray(o.lignes) ? o.lignes.map(chaine) : []
+  const colonnes = lignes[0]?.length ?? 0
+  const valide =
+    palette.length > 0 &&
+    palette.length <= TEINTES_MAX &&
+    lignes.length <= COTE_MAX &&
+    colonnes > 0 &&
+    colonnes <= COTE_MAX &&
+    lignes.every(
+      (l) => l.length === colonnes && /^[0-9a-z]+$/.test(l) && Array.from(l).every((s) => teinteDe(s) < palette.length),
+    )
+  if (!valide) throw new Error('Grille abîmée')
+  return { palette, lignes, forme: Math.min(FORME_MAX, Math.max(FORME_MIN, reel(o.forme))) }
+}
+
+function lireBloc(o: Objet): Bloc {
+  const id = identifiant(o.id)
+  switch (o.type) {
+    case 'titre':
+    case 'texte':
+      return { id, type: o.type, texte: chaine(o.texte) }
+    case 'image':
+      return { id, type: 'image', image: identifiant(o.image), legende: chaine(o.legende) }
+    case 'video': {
+      const adresse = lireAdresse(chaine(o.adresse))
+      if (!adresse) throw new Error('Adresse attendue')
+      return { id, type: 'video', adresse, legende: chaine(o.legende) }
+    }
+    case 'grille':
+      return { id, type: 'grille', legende: chaine(o.legende), ...lireGrilleDessinee(o) }
+    default:
+      throw new Error('Bloc inconnu')
+  }
+}
+
+const lireCreation = (o: Objet): Creation => ({
+  id: identifiant(o.id),
+  nom: chaine(o.nom),
+  blocs: liste(o.blocs, lireBloc),
+  creeLe: reel(o.creeLe),
+  modifieLe: reel(o.modifieLe),
+  supprime: o.supprime === true,
+})
+
 function lireChrono(o: Objet): Chrono {
   return { cumul: Math.max(0, reel(o.cumul)), depuis: ouNul(o.depuis, reel) }
 }
@@ -366,6 +470,23 @@ export function trier(importes: ProjetComplet[], locaux: Projet[]): Tri {
     if (!local) tri.nouveaux.push(importe)
     else if (local.modifieLe === importe.projet.modifieLe) tri.identiques.push(importe)
     else tri.differents.push(importe)
+  }
+  return tri
+}
+
+export interface TriCreations {
+  nouveaux: CreationComplete[]
+  differents: CreationComplete[]
+}
+
+/** Une création supprimée ici peut revenir. */
+export function trierCreations(importees: CreationComplete[], locales: Creation[]): TriCreations {
+  const tri: TriCreations = { nouveaux: [], differents: [] }
+  for (const c of importees) {
+    if (c.creation.supprime) continue
+    const locale = locales.find((l) => l.id === c.creation.id)
+    if (!locale || locale.supprime) tri.nouveaux.push(c)
+    else if (locale.modifieLe !== c.creation.modifieLe) tri.differents.push(c)
   }
   return tri
 }

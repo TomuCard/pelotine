@@ -34,6 +34,8 @@ export interface Rappel {
   rang: number
   /** Revient tous les n rangs après le premier. */
   intervalle: number | null
+  /** Dernier rang où un rappel qui revient s'affiche, ou null s'il n'y a pas de fin. */
+  fin: number | null
 }
 
 interface Instantane {
@@ -211,6 +213,6 @@ export function rappelsAuRang(rappels: Rappel[], rang: number): Rappel[] {
   return rappels.filter((r) =>
     r.intervalle === null
       ? rang === r.rang
-      : rang >= r.rang && (rang - r.rang) % r.intervalle === 0,
+      : rang >= r.rang && (r.fin === null || rang <= r.fin) && (rang - r.rang) % r.intervalle === 0,
   )
 }

@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : projets, compteurs, chronomètre, patrons annotés, grilles, statistiques, outils, stock et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : projets, compteurs, chronomètre, patrons annotés, grilles, statistiques, outils, stock, création de patrons et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -156,10 +156,10 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 
 ## Étape 4 : création de patrons
 
-- [ ] Écrire ses propres patrons, avec images et vidéos
-- [ ] Les exporter et les partager en PDF
-- [ ] Transformer une image en grille, avec choix de la taille et du nombre de couleurs
-- [ ] Configurer les compteurs à partir des instructions d'un patron, avec un assistant
+- [x] Écrire ses propres patrons, avec des photos et des liens vers des vidéos
+- [x] Les exporter et les partager en PDF
+- [x] Transformer une image en grille, avec choix de la taille et du nombre de couleurs, puis la colorier
+- [x] Configurer les compteurs à partir des instructions d'un patron, avec un assistant
 
 Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à étudier séparément, seulement s'il peut rester gratuit.
 
@@ -177,6 +177,9 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 - **Archives.** Le Drive garde une copie de tous les projets par jour de sauvegarde, pour les 10 derniers jours utilisés. La copie du jour date de la première sauvegarde de la journée.
 - **Format des sauvegardes.** Il a un numéro de version, à augmenter à chaque nouvelle donnée (voir `src/sauvegarde.ts`). Une app restée ancienne refuse alors la sauvegarde au lieu d'en perdre une partie.
 - **Stock.** Il a son propre fichier dans le Drive, `stock`. Si deux appareils changent le même article, le changement le plus récent gagne. Les archives quotidiennes ne contiennent pas le stock ; la copie dans un fichier, si.
+- **Patrons écrits dans l'app.** Chacun a son fichier dans le Drive, `creation-<id>`, et ses images à part. S'il change sur deux appareils à la fois, les deux versions sont gardées. Comme le stock, ils ne sont pas dans les archives quotidiennes. Un projet qui en utilise un en garde une copie en PDF.
+- **Vidéos.** Un patron ne contient que leur adresse : les fichiers rempliraient vite le Drive.
+- **Assistant.** Il lit le texte d'un patron en français, sur l'appareil. Il ne lit ni les photos ni les PDF scannés, et peut se tromper : il propose, la personne valide.
 - **Tailles et épaisseurs de fil.** Les tailles américaines et les épaisseurs viennent du [Craft Yarn Council](https://www.craftyarncouncil.com/standards/hooks-and-needles), les anciens numéros britanniques de [Garnstudio](https://www.garnstudio.com/conversions.php?cid=8) et de [Black Sheep Wools](https://www.blacksheepwools.com/blogs/news/knitting-needle-conversion-chart).
 - **Pages retouchées.** Le fichier importé n'est jamais modifié : recadrer, tourner, couper ou coller ne change que la façon de le montrer.
 - **Mode « Test » de Google.** Il est limité à 100 personnes et les autorisations [expirent au bout de 7 jours](https://support.google.com/cloud/answer/15549945). Il convient au développement, pas au partage.
