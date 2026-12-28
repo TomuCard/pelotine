@@ -15,6 +15,7 @@ import {
   peutGarderAllume,
   useEcranAllume,
 } from '../ecranAllume'
+import { cout, coutTotal, ecrirePelotes, euros, totalPelotes, type Laine } from '../laines'
 import type { Patron } from '../patrons'
 import { remplacerPar } from '../route'
 import { useSaisie } from '../saisie'
@@ -23,6 +24,7 @@ import { nombre } from './champs'
 import { BoutonTheme } from './BoutonTheme'
 import { Dialogue } from './Dialogue'
 import { FormCompteur } from './FormCompteur'
+import { FormLaine } from './FormLaine'
 import { FormPatron } from './FormPatron'
 import { FormRappel } from './FormRappel'
 import { LigneChrono } from './LigneChrono'
@@ -31,6 +33,7 @@ type Fenetre =
   | { type: 'rang' }
   | { type: 'compteur'; compteur?: Compteur }
   | { type: 'rappel'; rappel?: Rappel }
+  | { type: 'laine'; laine?: Laine }
   | { type: 'patron'; patron?: Patron }
   | { type: 'suppression' }
 
@@ -45,6 +48,8 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
   const changer = (f: (p: Projet) => Projet) => void modifier(projet.id, f)
   const maintenant = rappelsAuRang(projet.rappels, projet.rang)
   const ensuite = rappelsAuRang(projet.rappels, projet.rang + 1)
+
+  const sansPrix = projet.laines.filter((l) => l.prix === null).length
 
   return (
     <>
@@ -177,6 +182,43 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
           </button>
         </section>
 
+        <section>
+          <h2>Pelotes et coût</h2>
+          <ul className="rappels">
+            {projet.laines.map((l) => (
+              <li key={l.id}>
+                <button
+                  type="button"
+                  className="laine"
+                  onClick={() => setFenetre({ type: 'laine', laine: l })}
+                >
+                  <strong>{l.nom}</strong>
+                  <strong>{l.prix !== null && euros(cout(l)!)}</strong>
+                  <span>
+                    {ecrirePelotes(l.pelotes)}
+                    {l.prix === null ? ' · prix à compléter' : ` à ${euros(l.prix)}`}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {projet.laines.length > sansPrix && (
+            <p className="total">
+              <span>
+                Coût du projet
+                <small>
+                  {ecrirePelotes(totalPelotes(projet.laines))}
+                  {sansPrix > 0 && `, dont ${sansPrix === 1 ? '1 fil' : `${sansPrix} fils`} sans prix`}
+                </small>
+              </span>
+              <strong>{euros(coutTotal(projet.laines))}</strong>
+            </p>
+          )}
+          <button type="button" className="ajout" onClick={() => setFenetre({ type: 'laine' })}>
+            Ajouter des pelotes
+          </button>
+        </section>
+
         {(photo || projet.fil || projet.outil || projet.notes) && (
           <section>
             <h2>Détails</h2>
@@ -262,6 +304,9 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
       )}
       {fenetre?.type === 'rappel' && (
         <FormRappel projet={projet} rappel={fenetre.rappel} fermer={fermer} />
+      )}
+      {fenetre?.type === 'laine' && (
+        <FormLaine projet={projet} laine={fenetre.laine} fermer={fermer} />
       )}
       {fenetre?.type === 'patron' && (
         <FormPatron projet={projet} patron={fenetre.patron} fermer={fermer} />

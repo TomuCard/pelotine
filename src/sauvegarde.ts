@@ -6,6 +6,7 @@ import type { Assemblage, Feuille } from './feuilles'
 import { quart, type Point, type Rect } from './geometrie'
 import { CASES_MAX, COINS, type Coin, type Grille } from './grilles'
 import type { Journal } from './journal'
+import type { Laine } from './laines'
 import { borner, COULEURS, type Couleur, type Patron, type Signet } from './patrons'
 
 /** Un projet et ses fichiers. */
@@ -23,8 +24,9 @@ export interface ProjetComplet {
  * appareil, refuse alors le projet au lieu d'effacer ce qu'elle ne connaît pas.
  * Les anciennes versions doivent toujours pouvoir être lues.
  *   2 : annotations, signets, grilles, pages retouchées, dossiers et journal.
+ *   3 : pelotes utilisées et leur prix.
  */
-const VERSION = 2
+const VERSION = 3
 const SOMMAIRE = 'pelotine.json'
 const cheminPhoto = (projet: Projet) => `photos/${projet.id}.jpg`
 const cheminPage = (patron: Patron, i: number) =>
@@ -160,11 +162,18 @@ const lireRappel = (o: Objet): Rappel => ({
   intervalle: ouNul(o.intervalle, (v) => entier(v, 1)),
 })
 
-/** Pour ce qui n'existait pas dans la version 1. */
+/** Pour ce qui n'existait pas dans les premières versions. */
 const facultatif = <T>(v: unknown, defaut: T, lire: (v: unknown) => T) =>
   v === undefined ? defaut : lire(v)
 const listeFacultative = <T>(v: unknown, lire: (o: Objet) => T) =>
   facultatif<T[]>(v, [], (x) => liste(x, lire))
+
+const lireLaine = (o: Objet): Laine => ({
+  id: identifiant(o.id),
+  nom: chaine(o.nom),
+  pelotes: Math.max(0, reel(o.pelotes)),
+  prix: ouNul(o.prix, entier),
+})
 
 function parmi<T extends string>(choix: Record<T, unknown>, v: unknown, defaut: NoInfer<T>): T {
   return typeof v === 'string' && Object.hasOwn(choix, v) ? (v as T) : defaut
@@ -294,6 +303,7 @@ function lireProjet(o: Objet): Projet {
     rang: entier(o.rang),
     compteurs: liste(o.compteurs, lireCompteur),
     rappels: liste(o.rappels, lireRappel),
+    laines: listeFacultative(o.laines, lireLaine),
     chrono: lireChrono(objet(o.chrono)),
     patrons: liste(o.patrons, lirePatron),
     journal: facultatif(o.journal, {}, lireJournal),
