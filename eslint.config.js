@@ -7,4 +7,8 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.recommended,
   reactHooks.configs.flat.recommended,
+  {
+    // Le français met une espace insécable dans les guillemets et avant « : ».
+    rules: { 'no-irregular-whitespace': ['error', { skipJSXText: true, skipStrings: true }] },
+  },
 )
