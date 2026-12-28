@@ -98,7 +98,7 @@ export default function Retouche({ projet, patron }: { projet: Projet; patron: P
       <nav>
         <a href={`#/projet/${projet.id}/patron/${patron.id}`}>Terminé</a>
         <h1>Retoucher les pages</h1>
-        <button type="button" className="lien" disabled={avant.length === 0} onClick={() => void annuler()}>
+        <button type="button" className="lien" disabled={avant.length === 0 || mode !== null} onClick={() => void annuler()}>
           Annuler
         </button>
       </nav>

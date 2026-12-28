@@ -215,7 +215,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 2.75rem;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.suivi .outil {
+  width: 3.5rem;
+  border-radius: 0.8rem;
+  background: var(--trait);
+}
+
+.suivi .outil:active {
+  filter: brightness(0.85);
 }
 
 .suivi p {
