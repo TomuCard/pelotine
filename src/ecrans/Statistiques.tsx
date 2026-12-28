@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ecoule } from '../chrono'
 import type { Projet } from '../compteurs'
+import { totalRangs } from '../parties'
 import {
   cleJour,
   decaler,
@@ -238,14 +239,14 @@ function DepuisLeDebut({ suivis, maintenant }: { suivis: Suivi[]; maintenant: nu
   const projets = suivis.map((s) => s.p)
   const laines = projets.flatMap((p) => p.laines)
   const sansPrix = laines.filter((l) => l.pelotes > 0 && cout(l) === null).length
-  const tries = [...suivis].sort((a, b) => temps(b.p) - temps(a.p) || b.p.rang - a.p.rang)
+  const tries = [...suivis].sort((a, b) => temps(b.p) - temps(a.p) || totalRangs(b.p) - totalRangs(a.p))
 
   return (
     <section>
       <h2>Depuis le début</h2>
       <dl className="chiffres">
         <Chiffre nom="Temps" valeur={duree(projets.reduce((s, p) => s + temps(p), 0))} />
-        <Chiffre nom="Rangs" valeur={projets.reduce((s, p) => s + p.rang, 0).toLocaleString('fr-FR')} />
+        <Chiffre nom="Rangs" valeur={projets.reduce((s, p) => s + totalRangs(p), 0).toLocaleString('fr-FR')} />
         <Chiffre nom="Pelotes utilisées" valeur={totalPelotes(laines).toLocaleString('fr-FR')} />
         <Chiffre
           nom="Coût des pelotes"
@@ -258,7 +259,7 @@ function DepuisLeDebut({ suivis, maintenant }: { suivis: Suivi[]; maintenant: nu
           const allure = vitesse([journal])
           const infos = [
             duree(temps(p)),
-            accorder(p.rang, 'rang'),
+            accorder(totalRangs(p), 'rang'),
             allure !== null && parHeure(allure),
             totalPelotes(p.laines) > 0 && ecrirePelotes(totalPelotes(p.laines)),
             coutTotal(p.laines) > 0 && euros(coutTotal(p.laines)),

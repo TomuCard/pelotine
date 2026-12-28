@@ -87,6 +87,7 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [x] Répéter un compteur (par exemple, repartir à 1 tous les 8 rangs)
 - [x] Afficher un commentaire ou un rappel au bon rang
 - [x] Garder l'écran allumé pendant l'ouvrage
+- [x] Découper un projet en parties (couleurs, manches…), chacune avec son rang, ses pièces et ses rangs par pièce
 
 **Chronomètre**
 - [x] Démarrer, mettre en pause et reprendre, projet par projet
@@ -175,6 +176,7 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 ## Points à surveiller
 
 - **Reconnexion à Google.** Sans serveur, l'accès à Drive est de courte durée et son renouvellement demande [une action de la personne](https://developers.google.com/identity/oauth2/web/guides/use-token-model). La sauvegarde ne peut donc pas être totalement invisible.
+- **Parties.** Un projet qui en a s'écrit en version 6 dans le Drive : une app pas encore à jour affiche « version plus récente » jusqu'à sa mise à jour. Les autres projets ne changent pas de version. Changer d'onglet n'est pas une modification, donc ne crée pas de conflit entre deux appareils.
 - **Archives.** Le Drive garde une copie de tous les projets par jour de sauvegarde, pour les 10 derniers jours utilisés. La copie du jour date de la première sauvegarde de la journée.
 - **Format des sauvegardes.** Il a un numéro de version, à augmenter à chaque nouvelle donnée (voir `src/sauvegarde.ts`). Une app restée ancienne refuse alors la sauvegarde au lieu d'en perdre une partie.
 - **Stock.** Il a son propre fichier dans le Drive, `stock`. Si deux appareils changent le même article, le changement le plus récent gagne. Les archives quotidiennes ne contiennent pas le stock ; la copie dans un fichier, si.

@@ -1,6 +1,7 @@
 import { openDB } from 'idb'
 import { expect, test, vi } from 'vitest'
 import { nouveauProjet, type Projet } from './compteurs'
+import { ajouterPartie } from './parties'
 import { PATRON_VIDE } from './patrons'
 
 test('les projets des versions précédentes survivent à la mise à jour', async () => {
@@ -36,12 +37,12 @@ test('les projets des versions précédentes survivent à la mise à jour', asyn
   })
   v2.close()
 
-  const { modifier, copier, lireEtat, lirePages, supprimer } = await import('./stockage')
+  const { modifier, copier, lireEtat, lirePages, ouvrirPartie, supprimer } = await import('./stockage')
   let projet!: Projet
   await vi.waitFor(async () => {
     expect(await modifier(ancien.id, (p) => (projet = p))).toBe(true)
   })
-  expect(projet).toMatchObject({ nom: 'Écharpe', rang: 42, chrono: { cumul: 0 }, patrons: [], dossier: '', journal: {}, laines: [] })
+  expect(projet).toMatchObject({ nom: 'Écharpe', rang: 42, chrono: { cumul: 0 }, patrons: [], dossier: '', journal: {}, laines: [], parties: [] })
 
   await vi.waitFor(() => expect(lireEtat().projets).toHaveLength(2))
   expect(lireEtat().projets!.find((p) => p.id === 'v2')).toEqual({
@@ -49,9 +50,17 @@ test('les projets des versions précédentes survivent à la mise à jour', asyn
     dossier: '',
     journal: {},
     laines: [],
+    parties: [],
     rappels: [{ ...deuxieme.rappels[0], fin: null }],
     patrons: [{ ...PATRON_VIDE, ...deuxieme.patrons[0], surligneurs: [{ ...surligneur, quart: 0 }] }],
   })
+
+  // Regarder un onglet n'est pas une modification, sinon deux appareils seraient en conflit.
+  await modifier(ancien.id, (p) => (projet = ajouterPartie(p, { nom: 'Bleu', pieces: 2, rangsParPiece: 5 })))
+  const lu = () => lireEtat().projets!.find((p) => p.id === ancien.id)!
+  const { modifieLe, parties } = lu()
+  await ouvrirPartie(ancien.id, parties[0].id)
+  expect(lu()).toMatchObject({ rang: 42, modifieLe })
 
   // Une copie garde ses fichiers quand l'original est supprimé, puis restauré.
   const patron = { ...PATRON_VIDE, id: 'pdf', nom: 'P', type: 'pdf' as const, pages: 1 }

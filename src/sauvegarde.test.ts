@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 import { expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from './compteurs'
 import { grilleVide, nouvelleCreation, type CreationComplete } from './creations'
+import { ajouterPartie, rangSuivant } from './parties'
 import { PATRON_VIDE } from './patrons'
 import type { Article } from './stock'
 import { copieEnRetard, ecrireCreation, ecrireStock, ecrireTexte, exporter, lireSauvegarde, lireTexte, lireTexteCreation, trier } from './sauvegarde'
@@ -122,6 +123,17 @@ test('un patron écrit abîmé ou piégé est refusé', () => {
   ]) {
     expect(() => lireTexteCreation(ecrit(mauvais))).toThrow()
   }
+})
+
+test('les parties reviennent à l’identique, et une app plus ancienne les refuse', () => {
+  const reglages = { nom: 'Bleu', pieces: 25, rangsParPiece: 20 }
+  let p = ajouterPartie(fixerRang(projet(), 3, 9), reglages)
+  p = rangSuivant(p, 10)
+  const texte = ecrireTexte([p])
+  expect(JSON.parse(texte).version).toBe(6)
+  expect(lireTexte(texte)).toEqual([p])
+  const sansOuverte = { ...p, parties: p.parties.map((x) => ({ ...x, suivi: p.parties[0].suivi })) }
+  expect(() => lireTexte(ecrireTexte([sansOuverte]))).toThrow()
 })
 
 test('un chronomètre en marche est figé à l’heure de l’export', async () => {

@@ -1,10 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import {
   ajouter,
-  annuler,
-  fixerRang,
   lire,
-  rappelsAuRang,
   type Compteur,
   type Projet,
   type Rappel,
@@ -17,21 +14,25 @@ import {
 } from '../ecranAllume'
 import { cout, coutTotal, ecrirePelotes, euros, totalPelotes, type Laine } from '../laines'
 import type { Patron } from '../patrons'
-import { remplacerPar } from '../route'
-import { useSaisie } from '../saisie'
+import { deduireParties, ouverte, transformer } from '../parties'
+import { allerVers, remplacerPar } from '../route'
 import { copier, modifier, usePhoto } from '../stockage'
 import { BoutonRetour } from './BoutonRetour'
-import { nombre } from './champs'
 import { BoutonTheme } from './BoutonTheme'
+import { Comptage } from './Comptage'
 import { Dialogue } from './Dialogue'
 import { FormCompteur } from './FormCompteur'
 import { FormLaine } from './FormLaine'
+import { FormPartie, FormRang } from './FormPartie'
 import { FormPatron } from './FormPatron'
 import { FormRappel } from './FormRappel'
 import { LigneChrono } from './LigneChrono'
 
 type Fenetre =
   | { type: 'rang' }
+  | { type: 'partie' }
+  | { type: 'nouvelle' }
+  | { type: 'transformer' }
   | { type: 'compteur'; compteur?: Compteur }
   | { type: 'rappel'; rappel?: Rappel }
   | { type: 'laine'; laine?: Laine }
@@ -51,8 +52,15 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
 
   const fermer = () => setFenetre(null)
   const changer = (f: (p: Projet) => Projet) => void modifier(projet.id, f)
-  const maintenant = rappelsAuRang(projet.rappels, projet.rang)
-  const ensuite = rappelsAuRang(projet.rappels, projet.rang + 1)
+  const patrons = useRef<HTMLElement>(null)
+  const deduites = deduireParties(projet)
+  const deLaPartie = projet.parties.length > 1 ? ` · ${ouverte(projet).nom}` : ''
+
+  function ouvrirPatron() {
+    if (projet.patrons.length === 0) setFenetre({ type: 'patron' })
+    else if (projet.patrons.length === 1) allerVers(`projet/${projet.id}/patron/${projet.patrons[0].id}`)
+    else patrons.current?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   const sansPrix = projet.laines.filter((l) => l.prix === null).length
 
@@ -77,65 +85,40 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
   )
 
   return (
-    <>
+    <div className="page-projet">
       <nav>
         <BoutonRetour />
-        <div className="actions-nav">
-          <BoutonTheme />
-          <a href={`#/projet/${projet.id}/modifier`}>Modifier</a>
-        </div>
+        <h1>
+          <a href={`#/projet/${projet.id}/modifier`} aria-label={`${projet.nom}, modifier le projet`}>
+            <span>{projet.nom}</span>
+            <small>{projet.archive ? 'Archivé' : projet.outil || 'Modifier'}</small>
+          </a>
+        </h1>
+        <BoutonTheme />
       </nav>
       <main>
-        <h1>{projet.nom}</h1>
-        {projet.archive && <p className="discret">Ce projet est archivé.</p>}
+        <Comptage
+          projet={projet}
+          corriger={() => setFenetre({ type: 'rang' })}
+          regler={() => setFenetre({ type: 'partie' })}
+          ajouter={() => setFenetre({ type: 'nouvelle' })}
+          ouvrirPatron={ouvrirPatron}
+        />
 
-        <section className="rang" aria-label="Rangs">
-          <button
-            type="button"
-            className="valeur"
-            onClick={() => setFenetre({ type: 'rang' })}
-            aria-label={`Rang ${projet.rang}, corriger`}
-          >
-            <span>Rang</span>
-            <strong>{projet.rang}</strong>
-          </button>
-          <p className="sr" aria-live="polite">
-            Rang {projet.rang}
-          </p>
-          <div role="status">
-            {maintenant.map((r) => (
-              <p key={r.id} className="rappel">
-                {r.texte}
-              </p>
-            ))}
-          </div>
-          {ensuite.length > 0 && (
-            <p className="ensuite">Au prochain rang : {ensuite.map((r) => r.texte).join(', ')}</p>
-          )}
-          <div className="touches">
-            <button
-              type="button"
-              className="moins"
-              aria-label="Rang précédent"
-              disabled={projet.rang === 0}
-              onClick={() => changer((p) => fixerRang(p, p.rang - 1))}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="plus"
-              aria-label="Rang suivant"
-              onClick={() => changer((p) => fixerRang(p, p.rang + 1))}
-            >
-              +
+        {deduites && (
+          <div className="info espace">
+            <p>
+              {deduites.map((x) => x.nom).join(' et ')} peuvent devenir des parties, chacune avec son
+              propre rang.
+            </p>
+            <button type="button" className="lien" onClick={() => setFenetre({ type: 'transformer' })}>
+              Voir le changement
             </button>
           </div>
-        </section>
-
+        )}
         <LigneChrono projet={projet} />
 
-        <section>
+        <section ref={patrons}>
           <h2>Patrons</h2>
           <ul className="patrons">
             {projet.patrons.map((p) => (
@@ -167,7 +150,7 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
         </section>
 
         <section>
-          <h2>Compteurs</h2>
+          <h2>Compteurs{deLaPartie}</h2>
           <ul className="compteurs">
             {projet.compteurs.map((c) => (
               <LigneCompteur
@@ -188,7 +171,7 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
         </section>
 
         <section>
-          <h2>Rappels</h2>
+          <h2>Rappels{deLaPartie}</h2>
           {projet.rappels.length > RAPPELS_VISIBLES ? (
             <details>
               <summary>Voir les {projet.rappels.length} rappels</summary>
@@ -312,20 +295,39 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
             Supprimer
           </button>
         </section>
-
-        <section>
-          <button
-            type="button"
-            className="lien"
-            disabled={projet.historique.length === 0}
-            onClick={() => changer(annuler)}
-          >
-            Annuler la dernière action
-          </button>
-        </section>
       </main>
 
       {fenetre?.type === 'rang' && <FormRang projet={projet} fermer={fermer} />}
+      {(fenetre?.type === 'partie' || fenetre?.type === 'nouvelle') && (
+        <FormPartie projet={projet} nouvelle={fenetre.type === 'nouvelle'} fermer={fermer} />
+      )}
+      {fenetre?.type === 'transformer' && deduites && (
+        <Dialogue titre="Passer aux parties ?" fermer={fermer}>
+          <ul>
+            {deduites.map((x) => (
+              <li key={x.id}>
+                <strong>{x.nom}</strong> : pièce {x.piece} sur {x.pieces}, rang {x.suivi!.rang} sur{' '}
+                {x.rangsParPiece}
+              </li>
+            ))}
+          </ul>
+          <p className="espace">
+            Ces parties remplacent les compteurs du même nom. Le nombre de pièces se corrige ensuite.
+          </p>
+          <button
+            type="button"
+            className="bouton"
+            onClick={async () => {
+              if (await modifier(projet.id, transformer)) fermer()
+            }}
+          >
+            Créer ces parties
+          </button>
+          <button type="button" className="lien" onClick={fermer}>
+            Garder les compteurs
+          </button>
+        </Dialogue>
+      )}
       {fenetre?.type === 'compteur' && (
         <FormCompteur projet={projet} compteur={fenetre.compteur} fermer={fermer} />
       )}
@@ -340,7 +342,8 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
       )}
       {fenetre?.type === 'rappels' && (
         <Dialogue titre="Supprimer tous les rappels ?" fermer={fermer}>
-          <p>Les {projet.rappels.length} rappels de ce projet seront supprimés.</p>
+          <p>Les {projet.rappels.length} rappels{deLaPartie && ` de « ${ouverte(projet).nom} »`} seront
+            supprimés.</p>
           <button
             type="button"
             className="bouton rouge"
@@ -373,7 +376,7 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
           </button>
         </Dialogue>
       )}
-    </>
+    </div>
   )
 }
 
@@ -428,36 +431,5 @@ function LigneCompteur(props: {
         </button>
       )}
     </li>
-  )
-}
-
-function FormRang({ projet, fermer }: { projet: Projet; fermer: () => void }) {
-  useSaisie()
-  async function valider(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const rang = nombre(new FormData(e.currentTarget), 'rang') ?? 0
-    if (await modifier(projet.id, (p) => fixerRang(p, rang))) fermer()
-  }
-  return (
-    <Dialogue titre="Corriger le rang" fermer={fermer}>
-      <form onSubmit={valider}>
-        <label>
-          Rang en cours
-          <input
-            name="rang"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={99999}
-            required
-            defaultValue={projet.rang}
-          />
-        </label>
-        <button className="bouton">Enregistrer</button>
-        <button type="button" className="lien" onClick={fermer}>
-          Annuler
-        </button>
-      </form>
-    </Dialogue>
   )
 }

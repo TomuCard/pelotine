@@ -41,9 +41,41 @@ export interface Rappel {
 interface Instantane {
   rang: number
   valeurs: Record<string, number>
+  /** Date de l'action. Absente des actions d'avant les parties. */
+  le?: number
+  /** Pièce en cours, si le projet a des parties. */
+  piece?: number
+  faits?: number
 }
 
-export interface Projet {
+/** Ce qui se compte : chaque partie d'un projet a le sien. */
+export interface Suivi {
+  /** Rang dans la pièce en cours. */
+  rang: number
+  compteurs: Compteur[]
+  rappels: Rappel[]
+  historique: Instantane[]
+}
+
+/** Morceau de l'ouvrage compté à part : une couleur, une manche… */
+export interface Partie {
+  id: string
+  nom: string
+  /** Nombre de pièces identiques à faire. Chacune compte ses rangs depuis 0. */
+  pieces: number
+  /** Pièce en cours, à partir de 1. */
+  piece: number
+  rangsParPiece: number | null
+  /** Rangs des pièces déjà faites. */
+  faits: number
+  /**
+   * null pour la partie ouverte : son suivi est celui du projet. Les patrons,
+   * grilles et rappels n'ont ainsi jamais à savoir quelle partie est ouverte.
+   */
+  suivi: Suivi | null
+}
+
+export interface Projet extends Suivi {
   id: string
   nom: string
   fil: string
@@ -56,13 +88,11 @@ export interface Projet {
   modifieLe: number
   /** Date de la photo, ou null sans photo. L'image est stockée à part. */
   photoLe: number | null
-  rang: number
-  compteurs: Compteur[]
-  rappels: Rappel[]
+  /** Vide tant que le projet est d'un seul tenant. Sinon, une seule partie est ouverte. */
+  parties: Partie[]
   laines: Laine[]
   chrono: Chrono
   patrons: Patron[]
-  historique: Instantane[]
   journal: Journal
 }
 
@@ -90,6 +120,7 @@ export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'no
       },
     ],
     rappels: [],
+    parties: [],
     laines: [],
     chrono: CHRONO_VIDE,
     patrons: [],
@@ -108,8 +139,13 @@ export function dupliquer(projet: Projet): Projet {
     archive: false,
     creeLe: maintenant,
     modifieLe: maintenant,
-    rang: 0,
-    compteurs: projet.compteurs.map((c) => (c.type === 'libre' ? { ...c, valeur: 0 } : c)),
+    ...aZero(projet),
+    parties: projet.parties.map((x) => ({
+      ...x,
+      piece: 1,
+      faits: 0,
+      suivi: x.suivi && aZero(x.suivi),
+    })),
     laines: projet.laines.map((l) => ({ ...l, pelotes: 0 })),
     chrono: CHRONO_VIDE,
     // Chaque copie a ses propres fichiers, pour pouvoir supprimer l'une sans l'autre.
@@ -119,24 +155,44 @@ export function dupliquer(projet: Projet): Projet {
       surligneurs: [],
       grilles: p.grilles.map((g) => ({ ...g, rang: 1, maille: 1 })),
     })),
-    historique: [],
     journal: {},
   }
 }
 
-function memoriser(projet: Projet): Projet {
+const aZero = ({ compteurs, rappels }: Suivi): Suivi => ({
+  rang: 0,
+  compteurs: compteurs.map((c) => (c.type === 'libre' ? { ...c, valeur: 0 } : c)),
+  rappels,
+  historique: [],
+})
+
+export const partieOuverte = (projet: Projet) => projet.parties.find((x) => x.suivi === null)
+
+/** Rangs faits dans la partie ouverte, toutes pièces comprises. */
+const rangsFaits = (projet: Projet) => (partieOuverte(projet)?.faits ?? 0) + projet.rang
+
+export function memoriser(projet: Projet, maintenant: number): Projet {
+  const partie = partieOuverte(projet)
   const valeurs: Record<string, number> = {}
   for (const c of projet.compteurs) if (c.type === 'libre') valeurs[c.id] = c.valeur
   return {
     ...projet,
-    historique: [...projet.historique, { rang: projet.rang, valeurs }].slice(-TAILLE_HISTORIQUE),
+    historique: [
+      ...projet.historique,
+      {
+        rang: projet.rang,
+        valeurs,
+        le: maintenant,
+        ...(partie && { piece: partie.piece, faits: partie.faits }),
+      },
+    ].slice(-TAILLE_HISTORIQUE),
   }
 }
 
 export function fixerRang(projet: Projet, rang: number, maintenant = Date.now()): Projet {
   if (rang < 0 || rang === projet.rang) return projet
   return {
-    ...memoriser(projet),
+    ...memoriser(projet, maintenant),
     rang,
     journal: noterRangs(projet.journal, rang - projet.rang, maintenant),
     compteurs: projet.compteurs.map((c) =>
@@ -145,11 +201,16 @@ export function fixerRang(projet: Projet, rang: number, maintenant = Date.now())
   }
 }
 
-export function fixerValeur(projet: Projet, id: string, valeur: number): Projet {
+export function fixerValeur(
+  projet: Projet,
+  id: string,
+  valeur: number,
+  maintenant = Date.now(),
+): Projet {
   const compteur = projet.compteurs.find((c) => c.id === id)
   if (compteur?.type !== 'libre' || valeur < 0 || valeur === compteur.valeur) return projet
   return {
-    ...memoriser(projet),
+    ...memoriser(projet, maintenant),
     compteurs: projet.compteurs.map((c) => (c === compteur ? { ...compteur, valeur } : c)),
   }
 }
@@ -162,10 +223,18 @@ export function ajouter(projet: Projet, id: string, pas: 1 | -1): Projet {
 export function annuler(projet: Projet, maintenant = Date.now()): Projet {
   const dernier = projet.historique.at(-1)
   if (!dernier) return projet
-  return {
+  const { piece, faits } = dernier
+  const avant = {
     ...projet,
     rang: dernier.rang,
-    journal: noterRangs(projet.journal, dernier.rang - projet.rang, maintenant),
+    parties:
+      piece === undefined || faits === undefined
+        ? projet.parties
+        : projet.parties.map((x) => (x.suivi === null ? { ...x, piece: Math.min(piece, x.pieces), faits } : x)),
+  }
+  return {
+    ...avant,
+    journal: noterRangs(projet.journal, rangsFaits(avant) - rangsFaits(projet), maintenant),
     compteurs: projet.compteurs.map((c) =>
       c.type === 'libre' ? { ...c, valeur: dernier.valeurs[c.id] ?? c.valeur } : c,
     ),

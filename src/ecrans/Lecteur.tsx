@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { EPAISSEURS, TAILLES, type Encre, type Texte, type Trait } from '../annotations'
 import { fixerRang, rappelsAuRang, type Projet } from '../compteurs'
+import { ouverte, partieFinie, rangSuivant } from '../parties'
 import { lireEcranAllume, useEcranAllume } from '../ecranAllume'
 import {
   echelle,
@@ -425,6 +426,7 @@ export default function Lecteur({ projet, patron }: { projet: Projet; patron: Pa
   // Sur une page retournée, monter revient à descendre.
   const haut = actif && quart(vue.quart - actif.quart) === 2 ? 1 : -1
   const rappels = rappelsAuRang(projet.rappels, projet.rang)
+  const partie = ouverte(projet)
   const erreur = source === 'erreur' || illisible
   const pret = rapport !== null && !erreur
 
@@ -715,13 +717,20 @@ export default function Lecteur({ projet, patron }: { projet: Projet; patron: Pa
             −
           </button>
           <p aria-live="polite">
+            {projet.parties.length > 0 && (
+              <small>
+                {partie.nom}
+                {partie.pieces > 1 && ` ${partie.piece}/${partie.pieces}`}
+              </small>
+            )}
             Rang <strong>{projet.rang}</strong>
           </p>
           <button
             type="button"
             className="plus"
             aria-label="Rang suivant"
-            onClick={() => void modifier(projet.id, (p) => fixerRang(p, p.rang + 1))}
+            disabled={partieFinie(projet)}
+            onClick={() => void modifier(projet.id, (p) => rangSuivant(p))}
           >
             +
           </button>

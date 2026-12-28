@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPTransaction } from 'idb'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
+import { ouvrir } from './parties'
 import { PATRON_VIDE } from './patrons'
 import { imagesDe, type Creation, type CreationComplete } from './creations'
 import type { ProjetComplet } from './sauvegarde'
@@ -38,7 +39,7 @@ function publier(suite: Partial<Etat>) {
   abonnes.forEach((prevenir) => prevenir())
 }
 
-const base = openDB<Schema>('pelotine', 6, {
+const base = openDB<Schema>('pelotine', 7, {
   async upgrade(db, ancienne, _nouvelle, tx) {
     if (ancienne < 1) {
       db.createObjectStore('projets', { keyPath: 'id' })
@@ -80,6 +81,10 @@ const base = openDB<Schema>('pelotine', 6, {
       for (const p of await projets.getAll()) {
         await projets.put({ ...p, rappels: p.rappels.map((r) => ({ ...r, fin: null })) })
       }
+    }
+    if (ancienne < 7) {
+      const projets = tx.objectStore('projets')
+      for (const p of await projets.getAll()) await projets.put({ ...p, parties: [] })
     }
   },
   // Un autre onglet a une version plus récente de l'app : on lui laisse la place.
@@ -177,6 +182,22 @@ export function modifier(id: string, changer: (projet: Projet) => Projet, pieces
       void tx.objectStore('projets').put(suivant)
     }
     rangerPieces(tx, id, pieces)
+    await tx.done
+    remplacer(suivant)
+  })
+}
+
+/**
+ * Ouvre une autre partie. Ce n'est pas une modification : la date ne change pas,
+ * sinon regarder un onglet sur deux appareils créerait un conflit.
+ */
+export function ouvrirPartie(id: string, partie: string) {
+  return ecrire(async () => {
+    const tx = await commencer()
+    const actuel = await tx.objectStore('projets').get(id)
+    if (!actuel) throw new Error('Projet introuvable')
+    const suivant = ouvrir(actuel, partie)
+    void tx.objectStore('projets').put(suivant)
     await tx.done
     remplacer(suivant)
   })
