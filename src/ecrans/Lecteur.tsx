@@ -42,6 +42,7 @@ import {
 import { useRapport, useSource } from '../source'
 import { modifier } from '../stockage'
 import { garderVue, lireVue } from '../vue'
+import { BoutonRetour } from './BoutonRetour'
 import { BarreIcones, Outil } from './BarreIcones'
 import { CadreReglable } from './CadreReglable'
 import { CalqueDessin, CalqueGrille, TextePose, type OutilDessin } from './Calques'
@@ -430,9 +431,7 @@ export default function Lecteur({ projet, patron }: { projet: Projet; patron: Pa
   return (
     <div className="lecteur">
       <nav>
-        <a href={`#/projet/${projet.id}`} aria-label={`Retour à ${projet.nom}`}>
-          Retour
-        </a>
+        <BoutonRetour vers={`#/projet/${projet.id}`} nom={projet.nom} />
         <h1>{patron.nom}</h1>
         <div className="zoom">
           <button type="button" aria-label="Dézoomer" disabled={zoom <= 1} onClick={() => zoomer(zoom / 1.4)}>

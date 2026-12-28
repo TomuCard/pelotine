@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Projet } from '../compteurs'
 import { noterSeance, periodes, totaliser, type Journee, type Periode, type Unite } from '../journal'
+import { BoutonRetour } from './BoutonRetour'
 
 const UNITES: Record<Unite, string> = { jour: 'Jours', semaine: 'Semaines', mois: 'Mois' }
 type Mesure = keyof Journee
@@ -59,7 +60,7 @@ export function Statistiques({ projets }: { projets: Projet[] }) {
   return (
     <>
       <nav>
-        <a href="#/">Mes projets</a>
+        <BoutonRetour />
       </nav>
       <main>
         <h1>Statistiques</h1>

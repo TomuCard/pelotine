@@ -20,6 +20,7 @@ import type { Patron } from '../patrons'
 import { remplacerPar } from '../route'
 import { useSaisie } from '../saisie'
 import { copier, modifier, usePhoto } from '../stockage'
+import { BoutonRetour } from './BoutonRetour'
 import { nombre } from './champs'
 import { BoutonTheme } from './BoutonTheme'
 import { Dialogue } from './Dialogue'
@@ -54,7 +55,7 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
   return (
     <>
       <nav>
-        <a href="#/">Mes projets</a>
+        <BoutonRetour />
         <div className="actions-nav">
           <BoutonTheme />
           <a href={`#/projet/${projet.id}/modifier`}>Modifier</a>

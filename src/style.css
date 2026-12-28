@@ -168,6 +168,19 @@ footer a {
   padding: 0.7rem 0;
 }
 
+nav .retour {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid var(--trait);
+  border-radius: 0.8rem;
+  background: var(--carte);
+}
+
 footer {
   display: flex;
   flex-wrap: wrap;
@@ -628,7 +641,7 @@ dialog::backdrop {
   box-sizing: border-box;
   width: 100%;
   max-width: none;
-  padding: env(safe-area-inset-top) 0.75rem 0;
+  padding: calc(0.25rem + env(safe-area-inset-top)) 0.75rem 0.25rem;
 }
 
 .lecteur h1 {
