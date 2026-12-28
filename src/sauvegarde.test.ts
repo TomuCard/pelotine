@@ -1,7 +1,8 @@
 import { strToU8, zipSync } from 'fflate'
 import { expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from './compteurs'
-import { copieEnRetard, exporter, lireSauvegarde, trier } from './sauvegarde'
+import { PATRON_VIDE } from './patrons'
+import { copieEnRetard, exporter, lireSauvegarde, lireTexte, trier } from './sauvegarde'
 
 const projet = (plus: Partial<Projet> = {}): Projet => ({
   ...fixerRang(nouveauProjet({ nom: 'Gilet « été »', fil: 'Lin', outil: '3', notes: 'a\nb' }), 7),
@@ -14,13 +15,33 @@ const texte = (b: Blob) => b.text()
 test('tout ce qui est exporté revient à l’identique', async () => {
   const p = projet({
     photoLe: 5,
+    dossier: 'Cadeaux',
+    journal: { '2026-12-28': { rangs: 3, temps: 1000 } },
     rappels: [{ id: 'r', texte: 'Couleur', rang: 3, intervalle: null }],
     patrons: [
       {
-        id: 'a', nom: 'PDF', type: 'pdf', pages: 3,
-        surligneurs: [{ id: 's', page: 2, y: 0.4, h: 0.02, couleur: 'rose' }],
+        id: 'a', nom: 'PDF', type: 'pdf', pages: 3, note: 4, avis: 'Clair',
+        surligneurs: [{ id: 's', page: 2, y: 0.4, h: 0.02, couleur: 'rose', quart: 1 }],
+        annotations: [
+          { id: 't', page: 1, type: 'texte', texte: 'Ici', x: 0.1, y: 0.2, encre: 'bleu', taille: 0.03 },
+          { id: 'u', page: 1, type: 'trait', points: [{ x: 0, y: 0 }, { x: 1, y: 1 }], encre: 'noir', taille: 0.01 },
+        ],
+        signets: [{ id: 'g', nom: 'Col', page: 2, x: 0.5, y: 0.5 }],
+        grilles: [
+          {
+            id: 'h', page: 3, cadre: { x: 0.1, y: 0.1, l: 0.5, h: 0.5 }, quart: 0, colonnes: 20, rangs: 30,
+            mode: 'c2c', coin: 'haut-gauche', allerRetour: true, debut: null, rang: 4, maille: 2,
+          },
+        ],
+        feuilles: [{ id: 'f', page: 4, quart: 2, cadre: { x: 0, y: 0, l: 1, h: 0.5 } }],
+        assemblages: [
+          {
+            page: 4, rapport: 2,
+            morceaux: [{ page: 1, quart: 1, source: { x: 0, y: 0, l: 1, h: 1 }, place: { x: 0, y: 0, l: 1, h: 1 } }],
+          },
+        ],
       },
-      { id: 'b', nom: 'Photos', type: 'photos', pages: 2, surligneurs: [] },
+      { ...PATRON_VIDE, id: 'b', nom: 'Photos', type: 'photos', pages: 2 },
     ],
   })
   p.compteurs.push({ id: 'l', nom: 'Torsade', type: 'lie', debut: 2, fin: null, repetition: 8 })
@@ -36,6 +57,18 @@ test('tout ce qui est exporté revient à l’identique', async () => {
   expect(await texte(lu.photo!)).toBe('photo')
   expect(await Promise.all(lu.patrons.a.map(texte))).toEqual(['pdf'])
   expect(await Promise.all(lu.patrons.b.map(texte))).toEqual(['1', '2'])
+})
+
+test('une sauvegarde de la version 1 se lit toujours', () => {
+  const p = projet({ patrons: [{ ...PATRON_VIDE, id: 'a', nom: 'P', type: 'pdf', pages: 3 }] })
+  const { dossier, journal, ...ancien } = p
+  expect([dossier, journal]).toEqual(['', {}])
+  const surligneur = { id: 's', page: 2, y: 0.4, h: 0.02, couleur: 'rose' }
+  const patrons = [{ id: 'a', nom: 'P', type: 'pdf', pages: 3, surligneurs: [surligneur] }]
+  const [lu] = lireTexte(
+    JSON.stringify({ format: 'pelotine', version: 1, projets: [{ ...ancien, patrons }] }),
+  )
+  expect(lu).toEqual({ ...p, patrons: [{ ...p.patrons[0], surligneurs: [{ ...surligneur, quart: 0 }] }] })
 })
 
 test('un chronomètre en marche est figé à l’heure de l’export', async () => {

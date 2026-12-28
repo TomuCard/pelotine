@@ -6,8 +6,9 @@ import { remplacerPar } from '../route'
 import { useSaisie } from '../saisie'
 import { enregistrer, modifier, usePhoto } from '../stockage'
 import { texte } from './champs'
+import { ChoixDossier } from './Dossiers'
 
-export function FormProjet({ projet }: { projet?: Projet }) {
+export function FormProjet({ projet, projets }: { projet?: Projet; projets: Projet[] }) {
   useSaisie()
   const outil = lireOutil(projet?.outil ?? '')
   const photoActuelle = usePhoto(projet)
@@ -43,6 +44,7 @@ export function FormProjet({ projet }: { projet?: Projet }) {
         taille: texte(f, 'taille'),
       }),
       notes: texte(f, 'notes'),
+      dossier: texte(f, 'dossier'),
     }
     if (!champs.nom) return
     setOccupe(true)
@@ -110,6 +112,7 @@ export function FormProjet({ projet }: { projet?: Projet }) {
             Notes <small>(facultatif)</small>
             <textarea name="notes" rows={4} defaultValue={projet?.notes} />
           </label>
+          <ChoixDossier projets={projets} depart={projet?.dossier ?? ''} />
           {image && <img className="photo" src={image} alt="Photo du projet" />}
           <label>
             Photo <small>(facultatif)</small>

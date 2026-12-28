@@ -1,18 +1,31 @@
 import { useState } from 'react'
 import type { Projet } from '../compteurs'
 import { copieEnRetard, lireDerniereCopie } from '../sauvegarde'
+import { filtrer, type Filtre } from '../dossiers'
 import { useDrive } from '../drive/connexion'
 import { usePhoto } from '../stockage'
 import { useInstallation } from '../useInstallation'
 import { BoutonTheme } from './BoutonTheme'
+import { Filtres } from './Dossiers'
 import { EtatSauvegarde } from './PanneauDrive'
+
+/** Gardé en mémoire, pour retrouver la même liste en revenant d'un projet. */
+let dernierFiltre: Filtre = { recherche: '', dossier: null }
 
 export function Liste({ projets }: { projets: Projet[] }) {
   const { installee } = useInstallation()
   const [ouverture] = useState(Date.now)
   const derniere = lireDerniereCopie()
   const drive = useDrive()
-  const tries = [...projets].sort((a, b) => b.modifieLe - a.modifieLe)
+  const [filtre, setFiltre] = useState(dernierFiltre)
+  function changerFiltre(suivant: Filtre) {
+    dernierFiltre = suivant
+    setFiltre(suivant)
+  }
+  // Le dossier choisi disparaît quand son dernier projet en sort.
+  const dossier = projets.some((p) => p.dossier === filtre.dossier) ? filtre.dossier : null
+  const actuel = { ...filtre, dossier }
+  const tries = filtrer(projets, actuel).sort((a, b) => b.modifieLe - a.modifieLe)
   const actifs = tries.filter((p) => !p.archive)
   const archives = tries.filter((p) => p.archive)
 
@@ -44,6 +57,10 @@ export function Liste({ projets }: { projets: Projet[] }) {
         ) : (
           <h2>Mes projets</h2>
         )}
+        {projets.length > 1 && (
+          <Filtres projets={projets} filtre={actuel} changer={changerFiltre} />
+        )}
+        {projets.length > 0 && tries.length === 0 && <p>Aucun projet ne correspond.</p>}
         <ul className="projets">
           {actifs.map((p) => (
             <Carte key={p.id} projet={p} />
@@ -53,7 +70,7 @@ export function Liste({ projets }: { projets: Projet[] }) {
           Nouveau projet
         </a>
         {archives.length > 0 && (
-          <details>
+          <details open={filtre.recherche !== '' || undefined}>
             <summary>Projets archivés ({archives.length})</summary>
             <ul className="projets">
               {archives.map((p) => (
@@ -74,6 +91,7 @@ export function Liste({ projets }: { projets: Projet[] }) {
       </main>
       <footer>
         <a href="#/sauvegarde">Sauvegarde</a>
+        <a href="#/statistiques">Statistiques</a>
         <a href="#/aide">Installer l'app</a>
         <a href={`${import.meta.env.BASE_URL}confidentialite.html`}>Confidentialité</a>
         <a href={`${import.meta.env.BASE_URL}conditions.html`}>Conditions d'utilisation</a>

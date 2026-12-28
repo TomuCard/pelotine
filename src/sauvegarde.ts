@@ -1,7 +1,12 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
-import { basculer, type Chrono } from './chrono'
-import type { Compteur, Projet, Rappel } from './compteurs'
-import { borner, COULEURS, type Couleur, type Patron } from './patrons'
+import { ENCRES, type Annotation, type Encre } from './annotations'
+import type { Chrono } from './chrono'
+import { basculerChrono, type Compteur, type Projet, type Rappel } from './compteurs'
+import type { Assemblage, Feuille } from './feuilles'
+import { quart, type Point, type Rect } from './geometrie'
+import { CASES_MAX, COINS, type Coin, type Grille } from './grilles'
+import type { Journal } from './journal'
+import { borner, COULEURS, type Couleur, type Patron, type Signet } from './patrons'
 
 /** Un projet et ses fichiers. */
 export interface ProjetComplet {
@@ -12,9 +17,14 @@ export interface ProjetComplet {
 
 /**
  * Le fichier est un ZIP : on peut l'ouvrir sans Pelotine et y retrouver ses
- * patrons. Augmenter VERSION si l'ancien format devient illisible.
+ * patrons.
+ *
+ * Augmenter VERSION à chaque ajout : une app plus ancienne, sur un autre
+ * appareil, refuse alors le projet au lieu d'effacer ce qu'elle ne connaît pas.
+ * Les anciennes versions doivent toujours pouvoir être lues.
+ *   2 : annotations, signets, grilles, pages retouchées, dossiers et journal.
  */
-const VERSION = 1
+const VERSION = 2
 const SOMMAIRE = 'pelotine.json'
 const cheminPhoto = (projet: Projet) => `photos/${projet.id}.jpg`
 const cheminPage = (patron: Patron, i: number) =>
@@ -28,13 +38,11 @@ export async function exporter(complets: ProjetComplet[], maintenant = Date.now(
   const contenu: Zippable = {}
   const projets: Projet[] = []
   for (const { projet, photo, patrons } of complets) {
-    const { chrono } = projet
     projets.push({
-      ...projet,
+      // Sinon le temps continuerait de courir jusqu'au jour de l'import.
+      ...(projet.chrono.depuis === null ? projet : basculerChrono(projet, maintenant)),
       photoLe: photo ? projet.photoLe : null,
       patrons: projet.patrons.filter((p) => patrons[p.id]),
-      // Sinon le temps continuerait de courir jusqu'au jour de l'import.
-      chrono: chrono.depuis === null ? chrono : basculer(chrono, maintenant),
     })
     // Photos et PDF sont déjà compressés.
     if (photo) contenu[cheminPhoto(projet)] = [await octets(photo), { level: 0 }]
@@ -152,21 +160,116 @@ const lireRappel = (o: Objet): Rappel => ({
   intervalle: ouNul(o.intervalle, (v) => entier(v, 1)),
 })
 
+/** Pour ce qui n'existait pas dans la version 1. */
+const facultatif = <T>(v: unknown, defaut: T, lire: (v: unknown) => T) =>
+  v === undefined ? defaut : lire(v)
+const listeFacultative = <T>(v: unknown, lire: (o: Objet) => T) =>
+  facultatif<T[]>(v, [], (x) => liste(x, lire))
+
+function parmi<T extends string>(choix: Record<T, unknown>, v: unknown, defaut: NoInfer<T>): T {
+  return typeof v === 'string' && Object.hasOwn(choix, v) ? (v as T) : defaut
+}
+const lireQuart = (v: unknown) => facultatif(v, quart(0), (x) => quart(entier(x)))
+const lirePoint = (o: Objet): Point => ({ x: reel(o.x), y: reel(o.y) })
+function positif(v: unknown): number {
+  if (reel(v) <= 0) throw new Error('Nombre positif attendu')
+  return v as number
+}
+const lireRect = (v: unknown): Rect => {
+  const o = objet(v)
+  return { ...lirePoint(o), l: positif(o.l), h: positif(o.h) }
+}
+
+function lireAnnotation(o: Objet): Annotation {
+  const commun = {
+    id: identifiant(o.id),
+    page: entier(o.page, 1),
+    encre: parmi<Encre>(ENCRES, o.encre, 'noir'),
+    taille: positif(o.taille),
+  }
+  if (o.type === 'texte') return { ...commun, type: 'texte', texte: chaine(o.texte), ...lirePoint(o) }
+  if (o.type !== 'trait') throw new Error('Annotation inconnue')
+  return { ...commun, type: 'trait', points: liste(o.points, lirePoint) }
+}
+
+const lireSignet = (o: Objet): Signet => ({
+  id: identifiant(o.id),
+  nom: chaine(o.nom),
+  page: entier(o.page, 1),
+  ...lirePoint(o),
+})
+
+function lireGrille(o: Objet): Grille {
+  const cote = (v: unknown) => Math.min(CASES_MAX, entier(v, 1))
+  return {
+    id: identifiant(o.id),
+    page: entier(o.page, 1),
+    cadre: lireRect(o.cadre),
+    quart: lireQuart(o.quart),
+    colonnes: cote(o.colonnes),
+    rangs: cote(o.rangs),
+    mode: o.mode === 'c2c' ? 'c2c' : 'rangs',
+    coin: parmi<Coin>(COINS, o.coin, 'bas-droite'),
+    allerRetour: o.allerRetour === true,
+    debut: ouNul(o.debut, entier),
+    rang: entier(o.rang),
+    maille: entier(o.maille),
+  }
+}
+
+const lireFeuille = (o: Objet): Feuille => ({
+  id: identifiant(o.id),
+  page: entier(o.page, 1),
+  quart: lireQuart(o.quart),
+  cadre: lireRect(o.cadre),
+})
+
+const lireAssemblage = (o: Objet): Assemblage => ({
+  page: entier(o.page, 1),
+  rapport: positif(o.rapport),
+  morceaux: liste(o.morceaux, (m) => ({
+    page: entier(m.page, 1),
+    quart: lireQuart(m.quart),
+    source: lireRect(m.source),
+    place: lireRect(m.place),
+  })),
+})
+
+function lireJournal(v: unknown): Journal {
+  return Object.fromEntries(
+    Object.entries(objet(v)).map(([jour, x]) => {
+      const { rangs, temps } = objet(x)
+      return [jour, { rangs: entier(rangs), temps: Math.max(0, reel(temps)) }]
+    }),
+  )
+}
+
 function lirePatron(o: Objet): Patron {
   if (o.type !== 'pdf' && o.type !== 'photos') throw new Error('Patron inconnu')
+  const pages = entier(o.pages, 1)
+  const assemblages = listeFacultative(o.assemblages, lireAssemblage)
+  const connue = (page: number) => page <= pages || assemblages.some((a) => a.page === page)
   return {
     id: identifiant(o.id),
     nom: chaine(o.nom),
     type: o.type,
-    pages: entier(o.pages, 1),
+    pages,
+    annotations: listeFacultative(o.annotations, lireAnnotation),
+    signets: listeFacultative(o.signets, lireSignet),
+    grilles: listeFacultative(o.grilles, lireGrille),
+    // Une feuille sans page ne pourrait pas s'afficher.
+    feuilles: listeFacultative(o.feuilles, lireFeuille).filter((f) => connue(f.page)),
+    assemblages,
+    note: facultatif(o.note, null, (v) => ouNul(v, (n) => Math.min(5, entier(n, 1)))),
+    avis: facultatif(o.avis, '', chaine),
     surligneurs: liste(o.surligneurs, (s) => {
-      const couleur = chaine(s.couleur)
       return borner({
         id: identifiant(s.id),
         page: entier(s.page, 1),
         y: reel(s.y),
         h: reel(s.h),
-        couleur: Object.hasOwn(COULEURS, couleur) ? (couleur as Couleur) : 'jaune',
+        couleur: parmi<Couleur>(COULEURS, s.couleur, 'jaune'),
+        quart: lireQuart(s.quart),
       })
     }),
   }
@@ -183,6 +286,7 @@ function lireProjet(o: Objet): Projet {
     fil: chaine(o.fil),
     outil: chaine(o.outil),
     notes: chaine(o.notes),
+    dossier: facultatif(o.dossier, '', chaine),
     archive: o.archive === true,
     creeLe: reel(o.creeLe),
     modifieLe: reel(o.modifieLe),
@@ -192,6 +296,7 @@ function lireProjet(o: Objet): Projet {
     rappels: liste(o.rappels, lireRappel),
     chrono: lireChrono(objet(o.chrono)),
     patrons: liste(o.patrons, lirePatron),
+    journal: facultatif(o.journal, {}, lireJournal),
     historique: liste(o.historique, (h) => ({
       rang: entier(h.rang),
       valeurs: Object.fromEntries(

@@ -1,5 +1,6 @@
 /** Règles de comptage : fonctions pures, sans affichage ni stockage. */
-import { CHRONO_VIDE, type Chrono } from './chrono'
+import { basculer, CHRONO_VIDE, corriger, type Chrono } from './chrono'
+import { noterCorrection, noterRangs, noterSeance, type Journal } from './journal'
 import type { Patron } from './patrons'
 
 export interface CompteurLibre {
@@ -45,6 +46,8 @@ export interface Projet {
   fil: string
   outil: string
   notes: string
+  /** Nom du dossier, vide si le projet n'est pas rangé. */
+  dossier: string
   archive: boolean
   creeLe: number
   modifieLe: number
@@ -56,13 +59,15 @@ export interface Projet {
   chrono: Chrono
   patrons: Patron[]
   historique: Instantane[]
+  journal: Journal
 }
 
 const TAILLE_HISTORIQUE = 50
 
-export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'notes'>): Projet {
+export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'notes'> & Partial<Pick<Projet, 'dossier'>>): Projet {
   const maintenant = Date.now()
   return {
+    dossier: '',
     ...champs,
     id: crypto.randomUUID(),
     archive: false,
@@ -84,6 +89,7 @@ export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'no
     chrono: CHRONO_VIDE,
     patrons: [],
     historique: [],
+    journal: {},
   }
 }
 
@@ -101,8 +107,14 @@ export function dupliquer(projet: Projet): Projet {
     compteurs: projet.compteurs.map((c) => (c.type === 'libre' ? { ...c, valeur: 0 } : c)),
     chrono: CHRONO_VIDE,
     // Chaque copie a ses propres fichiers, pour pouvoir supprimer l'une sans l'autre.
-    patrons: projet.patrons.map((p) => ({ ...p, id: crypto.randomUUID(), surligneurs: [] })),
+    patrons: projet.patrons.map((p) => ({
+      ...p,
+      id: crypto.randomUUID(),
+      surligneurs: [],
+      grilles: p.grilles.map((g) => ({ ...g, rang: 1, maille: 1 })),
+    })),
     historique: [],
+    journal: {},
   }
 }
 
@@ -115,11 +127,12 @@ function memoriser(projet: Projet): Projet {
   }
 }
 
-export function fixerRang(projet: Projet, rang: number): Projet {
+export function fixerRang(projet: Projet, rang: number, maintenant = Date.now()): Projet {
   if (rang < 0 || rang === projet.rang) return projet
   return {
     ...memoriser(projet),
     rang,
+    journal: noterRangs(projet.journal, rang - projet.rang, maintenant),
     compteurs: projet.compteurs.map((c) =>
       c.type === 'libre' && c.remiseAZero ? { ...c, valeur: 0 } : c,
     ),
@@ -140,18 +153,31 @@ export function ajouter(projet: Projet, id: string, pas: 1 | -1): Projet {
   return compteur?.type === 'libre' ? fixerValeur(projet, id, compteur.valeur + pas) : projet
 }
 
-export function annuler(projet: Projet): Projet {
+export function annuler(projet: Projet, maintenant = Date.now()): Projet {
   const dernier = projet.historique.at(-1)
   if (!dernier) return projet
   return {
     ...projet,
     rang: dernier.rang,
+    journal: noterRangs(projet.journal, dernier.rang - projet.rang, maintenant),
     compteurs: projet.compteurs.map((c) =>
       c.type === 'libre' ? { ...c, valeur: dernier.valeurs[c.id] ?? c.valeur } : c,
     ),
     historique: projet.historique.slice(0, -1),
   }
 }
+
+export const basculerChrono = (projet: Projet, maintenant = Date.now()): Projet => ({
+  ...projet,
+  journal: noterSeance(projet.journal, projet.chrono, maintenant),
+  chrono: basculer(projet.chrono, maintenant),
+})
+
+export const corrigerChrono = (projet: Projet, total: number, maintenant = Date.now()): Projet => ({
+  ...projet,
+  journal: noterCorrection(projet.journal, projet.chrono, total, maintenant),
+  chrono: corriger(projet.chrono, total, maintenant),
+})
 
 export interface Lecture {
   etat: 'avant' | 'en-cours' | 'fini'

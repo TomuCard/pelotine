@@ -5,10 +5,12 @@ import { FormProjet } from './ecrans/FormProjet'
 import { Liste } from './ecrans/Liste'
 import { PageProjet } from './ecrans/PageProjet'
 import { Sauvegarde } from './ecrans/Sauvegarde'
+import { Statistiques } from './ecrans/Statistiques'
 import { remplacerPar, useRoute } from './route'
 import { supprimer, useStockage } from './stockage'
 
 const Lecteur = lazy(() => import('./ecrans/Lecteur'))
+const Retouche = lazy(() => import('./ecrans/Retouche'))
 
 const DELAI_ANNULATION = 10_000
 
@@ -65,18 +67,20 @@ function Ecran(props: {
   projets: Projet[]
   supprimer: (projet: Projet) => void
 }) {
-  const [page, id, action, idPatron] = props.route
+  const [page, id, action, idPatron, retouche] = props.route
   if (page === 'aide') return <Aide />
   if (page === 'sauvegarde') return <Sauvegarde projets={props.projets} />
-  if (page === 'nouveau') return <FormProjet />
+  if (page === 'statistiques') return <Statistiques projets={props.projets} />
+  if (page === 'nouveau') return <FormProjet projets={props.projets} />
   const projet = page === 'projet' && props.projets.find((p) => p.id === id)
   if (!projet) return <Liste projets={props.projets} />
-  if (action === 'modifier') return <FormProjet key={projet.id} projet={projet} />
+  if (action === 'modifier') return <FormProjet key={projet.id} projet={projet} projets={props.projets} />
   const patron = action === 'patron' && projet.patrons.find((p) => p.id === idPatron)
   if (patron) {
+    const EcranPatron = retouche === 'pages' ? Retouche : Lecteur
     return (
       <Suspense>
-        <Lecteur key={patron.id} projet={projet} patron={patron} />
+        <EcranPatron key={patron.id} projet={projet} patron={patron} />
       </Suspense>
     )
   }

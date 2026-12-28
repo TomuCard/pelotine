@@ -1,3 +1,8 @@
+import type { Annotation } from './annotations'
+import type { Assemblage, Feuille } from './feuilles'
+import type { Quart } from './geometrie'
+import type { Grille } from './grilles'
+
 export const COULEURS = {
   jaune: '#ffe14d',
   orange: '#ffbd66',
@@ -15,16 +20,54 @@ export interface Surligneur {
   y: number
   h: number
   couleur: Couleur
+  /** Sens de lecture de la page quand la bande a été posée. */
+  quart: Quart
 }
 
-/** Les fichiers eux-mêmes sont stockés à part, sous le même identifiant. */
+export interface Signet {
+  id: string
+  nom: string
+  page: number
+  x: number
+  y: number
+}
+
+/**
+ * Les fichiers eux-mêmes sont stockés à part, sous le même identifiant, et ne
+ * changent jamais : retoucher une page ne fait que changer la façon de la montrer.
+ *
+ * Tout ce qui est posé sur une page (surligneurs, annotations, signets, grilles)
+ * est mesuré sur la page d'origine, `page`. Recadrer ou tourner ne décale donc rien.
+ */
 export interface Patron {
   id: string
   nom: string
   type: 'pdf' | 'photos'
+  /** Nombre de pages d'origine. */
   pages: number
   surligneurs: Surligneur[]
+  annotations: Annotation[]
+  signets: Signet[]
+  grilles: Grille[]
+  /** Pages à montrer, dans l'ordre. Vide : celles d'origine. */
+  feuilles: Feuille[]
+  assemblages: Assemblage[]
+  /** De 1 à 5, ou null sans note. */
+  note: number | null
+  avis: string
 }
+
+/** Ce que contient un patron tout juste importé. */
+export const PATRON_VIDE = {
+  surligneurs: [],
+  annotations: [],
+  signets: [],
+  grilles: [],
+  feuilles: [],
+  assemblages: [],
+  note: null,
+  avis: '',
+} satisfies Partial<Patron>
 
 export const HAUTEUR_MIN = 0.006
 const HAUTEUR_MAX = 0.5

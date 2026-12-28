@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPTransaction } from 'idb'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
+import { PATRON_VIDE } from './patrons'
 import type { ProjetComplet } from './sauvegarde'
 import { noterSuppression } from './suppressions'
 
@@ -29,7 +30,7 @@ function publier(suite: Partial<Etat>) {
   abonnes.forEach((prevenir) => prevenir())
 }
 
-const base = openDB<Schema>('pelotine', 2, {
+const base = openDB<Schema>('pelotine', 3, {
   async upgrade(db, ancienne, _nouvelle, tx) {
     if (ancienne < 1) {
       db.createObjectStore('projets', { keyPath: 'id' })
@@ -41,6 +42,23 @@ const base = openDB<Schema>('pelotine', 2, {
       const projets = tx.objectStore('projets')
       for (const p of await projets.getAll()) {
         await projets.put({ ...p, chrono: CHRONO_VIDE, patrons: [] })
+      }
+    }
+    if (ancienne < 3) {
+      // Ajoute ce qui n'existait pas encore. `modifieLe` ne change pas : ce n'est
+      // pas une modification à renvoyer dans le Drive.
+      const projets = tx.objectStore('projets')
+      for (const p of await projets.getAll()) {
+        await projets.put({
+          ...p,
+          dossier: '',
+          journal: {},
+          patrons: p.patrons.map((x) => ({
+            ...PATRON_VIDE,
+            ...x,
+            surligneurs: x.surligneurs.map((s) => ({ ...s, quart: 0 })),
+          })),
+        })
       }
     }
   },

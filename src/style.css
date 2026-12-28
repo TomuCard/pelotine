@@ -516,6 +516,7 @@ legend {
 }
 
 input,
+select,
 textarea {
   box-sizing: border-box;
   width: 100%;

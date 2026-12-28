@@ -5,6 +5,7 @@ import { App } from './App'
 import { activerSauvegardeAuto } from './drive/connexion'
 import { activerMisesAJour } from './miseAJour'
 import './style.css'
+import './patrons.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
