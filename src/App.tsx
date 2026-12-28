@@ -4,6 +4,7 @@ import { Aide } from './ecrans/Aide'
 import { FormProjet } from './ecrans/FormProjet'
 import { Liste } from './ecrans/Liste'
 import { PageProjet } from './ecrans/PageProjet'
+import { Sauvegarde } from './ecrans/Sauvegarde'
 import { remplacerPar, useRoute } from './route'
 import { supprimer, useStockage } from './stockage'
 
@@ -66,6 +67,7 @@ function Ecran(props: {
 }) {
   const [page, id, action, idPatron] = props.route
   if (page === 'aide') return <Aide />
+  if (page === 'sauvegarde') return <Sauvegarde projets={props.projets} />
   if (page === 'nouveau') return <FormProjet />
   const projet = page === 'projet' && props.projets.find((p) => p.id === id)
   if (!projet) return <Liste projets={props.projets} />

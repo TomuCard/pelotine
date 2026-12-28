@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import type { Projet } from '../compteurs'
+import { copieEnRetard, lireDerniereCopie } from '../sauvegarde'
 import { usePhoto } from '../stockage'
 import { useInstallation } from '../useInstallation'
 
 export function Liste({ projets }: { projets: Projet[] }) {
   const { installee } = useInstallation()
+  const [ouverture] = useState(Date.now)
+  const derniere = lireDerniereCopie()
   const tries = [...projets].sort((a, b) => b.modifieLe - a.modifieLe)
   const actifs = tries.filter((p) => !p.archive)
   const archives = tries.filter((p) => p.archive)
@@ -52,13 +56,17 @@ export function Liste({ projets }: { projets: Projet[] }) {
           </details>
         )}
         {projets.length > 0 && (
-          <p className="discret">
-            Vos projets sont enregistrés seulement sur cet appareil. La sauvegarde sur Google
-            Drive arrive bientôt.
+          <p className={copieEnRetard(projets, derniere, ouverture) ? 'info' : 'discret'}>
+            Vos projets sont enregistrés seulement sur cet appareil.{' '}
+            {derniere === null
+              ? "Vous n'en avez encore aucune copie."
+              : `Dernière copie : ${new Date(derniere).toLocaleDateString('fr-FR', { dateStyle: 'long' })}.`}{' '}
+            <a href="#/sauvegarde">Faire une copie</a>
           </p>
         )}
       </main>
       <footer>
+        <a href="#/sauvegarde">Sauvegarde</a>
         <a href="#/aide">Installer l'app</a>
         <a href={`${import.meta.env.BASE_URL}confidentialite.html`}>Confidentialité</a>
         <a href="https://github.com/TomuCard/pelotine">Code source</a>

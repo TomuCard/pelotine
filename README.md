@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : projets, compteurs, chronomètre et patrons sont disponibles. La sauvegarde Google Drive reste à faire.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : projets, compteurs, chronomètre, patrons et sauvegarde dans un fichier sont disponibles. La sauvegarde Google Drive reste à faire.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -108,7 +108,7 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [ ] Prévenir si le Drive est plein
 
 **Secours sans compte Google**
-- [ ] Exporter tous les projets dans un fichier et les réimporter
+- [x] Exporter tous les projets dans un fichier et les réimporter
 - [x] Demander au navigateur de protéger les données locales contre l'effacement automatique
 
 **La première version est prête quand :**

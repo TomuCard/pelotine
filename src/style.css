@@ -678,6 +678,10 @@ dialog::backdrop {
   font-size: 1.6rem;
 }
 
+.tri {
+  margin-top: 1rem;
+}
+
 .sr {
   position: absolute;
   width: 1px;

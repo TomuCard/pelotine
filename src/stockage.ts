@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPTransaction } from 'idb'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
+import type { ProjetComplet } from './sauvegarde'
 
 interface Schema extends DBSchema {
   projets: { key: string; value: Projet }
@@ -182,6 +183,40 @@ export async function supprimer(projet: Projet): Promise<(() => Promise<boolean>
     publier({ projets: (etat.projets ?? []).filter((p) => p.id !== projet.id) })
   })
   return reussi ? () => enregistrer(projet, pieces) : null
+}
+
+export async function lireTout(): Promise<ProjetComplet[]> {
+  const tx = (await base).transaction(MAGASINS)
+  const complets: ProjetComplet[] = []
+  for (const projet of await tx.objectStore('projets').getAll()) {
+    const patrons: Record<string, Blob[]> = {}
+    for (const { id } of projet.patrons) {
+      const pages = await tx.objectStore('fichiers').get(id)
+      if (pages) patrons[id] = pages
+    }
+    complets.push({ projet, photo: await tx.objectStore('photos').get(projet.id), patrons })
+  }
+  return complets
+}
+
+/** Ajoute ou remplace ces projets : tous, ou aucun en cas d'échec. */
+export function importerProjets(complets: ProjetComplet[]) {
+  return ecrire(async () => {
+    const tx = await commencer()
+    for (const { projet, photo, patrons } of complets) {
+      const ancien = await tx.objectStore('projets').get(projet.id)
+      rangerPieces(tx, projet.id, {
+        photo: photo ?? null,
+        patrons: {
+          ...Object.fromEntries((ancien?.patrons ?? []).map((p) => [p.id, null])),
+          ...patrons,
+        },
+      })
+      void tx.objectStore('projets').put(projet)
+    }
+    await tx.done
+    complets.forEach(({ projet }) => remplacer(projet))
+  })
 }
 
 export function useStockage() {
