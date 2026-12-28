@@ -19,7 +19,7 @@ const quand = (date: number) =>
   new Date(date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
 
 /** Charge le bouton de Google d'avance, seulement quand il peut servir. */
-function useGooglePret(utile: boolean) {
+export function useGooglePret(utile: boolean) {
   useEffect(() => {
     if (utile && navigator.onLine) preparerGoogle().catch(() => {})
   }, [utile])

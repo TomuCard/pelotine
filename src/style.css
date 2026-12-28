@@ -286,6 +286,11 @@ main:last-child {
   color: var(--lien);
 }
 
+/* Un lien de même hauteur que les boutons voisins. */
+a.lien {
+  align-content: center;
+}
+
 .danger {
   color: var(--danger);
 }
