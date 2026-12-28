@@ -6,6 +6,15 @@
     <title>Pelotine</title>
     <meta name="description" content="Suivre ses projets de crochet et de tricot. Gratuit, open source et en français." />
     <meta name="theme-color" content="#174a43" />
+    <script>
+      // Avant le premier affichage, pour ne pas éblouir. Voir src/theme.ts.
+      try {
+        if (localStorage.getItem('pelotine.theme') === 'sombre') {
+          document.documentElement.dataset.theme = 'sombre'
+          document.querySelector('meta[name="theme-color"]').content = '#000000'
+        }
+      } catch {}
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />

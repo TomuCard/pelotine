@@ -56,3 +56,23 @@ test('un échec d’enregistrement est signalé', async () => {
   })
   expect(screen.getByRole('alert').textContent).toContain("n'a pas pu être enregistré")
 })
+
+test('un projet se crée en choisissant crochet ou aiguilles', async () => {
+  window.location.hash = '#/nouveau'
+  render(<App />)
+  fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Bonnet' } })
+  fireEvent.click(screen.getByRole('radio', { name: 'Aiguilles' }))
+  fireEvent.change(screen.getByLabelText(/^Taille/), { target: { value: '4 mm' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Créer le projet' }))
+  await screen.findByText('Aiguilles 4 mm')
+})
+
+test('le thème sombre s’active et se retient', async () => {
+  render(<App />)
+  const bouton = await screen.findByRole('button', { name: 'Thème sombre' })
+  fireEvent.click(bouton)
+  expect(document.documentElement.dataset.theme).toBe('sombre')
+  expect(localStorage.getItem('pelotine.theme')).toBe('sombre')
+  fireEvent.click(bouton)
+  expect(document.documentElement.dataset.theme).toBeUndefined()
+})

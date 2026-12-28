@@ -10,7 +10,15 @@
       h1 { font-size: 1.9rem; line-height: 1.2; }
       h2 { font-size: 1.2rem; margin-top: 2rem; }
       a { color: #174a43; }
+      [data-theme='sombre'] { color-scheme: dark; }
+      [data-theme='sombre'] body { background: #000; color: #dce9e5; }
+      [data-theme='sombre'] a { color: #86cdbf; }
     </style>
+    <script>
+      try {
+        if (localStorage.getItem('pelotine.theme') === 'sombre') document.documentElement.dataset.theme = 'sombre'
+      } catch {}
+    </script>
   </head>
   <body>
     <main>
