@@ -15,6 +15,11 @@
   --marge: #cddbd6;
   --avis: #16302c;
   --voile: rgb(22 48 44 / 0.55);
+  /* Du moins au plus, pour le calendrier des statistiques. */
+  --niveau-1: #7fb5a8;
+  --niveau-2: #559384;
+  --niveau-3: #337165;
+  --niveau-4: #174a43;
   color-scheme: light;
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font-size: 106.25%;
@@ -39,6 +44,10 @@
   --marge: #000;
   --avis: #1b2f2a;
   --voile: rgb(0 0 0 / 0.65);
+  --niveau-1: #2c5a50;
+  --niveau-2: #46877a;
+  --niveau-3: #65ad9f;
+  --niveau-4: #a5e6d9;
   color-scheme: dark;
 }
 

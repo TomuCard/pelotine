@@ -68,8 +68,11 @@ export interface Periode {
   fin: Date
 }
 
-/** Les dernières périodes, de la plus ancienne à celle en cours. Les semaines commencent le lundi. */
-export function periodes(unite: Unite, maintenant: number): Periode[] {
+/**
+ * Les dernières périodes, de la plus ancienne à celle en cours. Les semaines commencent le lundi.
+ * `recul` remonte d'autant d'écrans dans le passé.
+ */
+export function periodes(unite: Unite, maintenant: number, recul = 0): Periode[] {
   const d = new Date(maintenant)
   const [a, m, j] = [d.getFullYear(), d.getMonth(), d.getDate()]
   const lundi = j - ((d.getDay() + 6) % 7)
@@ -78,7 +81,8 @@ export function periodes(unite: Unite, maintenant: number): Periode[] {
     : unite === 'semaine' ? new Date(a, m, lundi + 7 * n)
     : new Date(a, m + n, 1)
   const n = NOMBRE_PERIODES[unite]
-  return Array.from({ length: n }, (_, i) => ({ debut: debut(i - n + 1), fin: debut(i - n + 2) }))
+  const premier = 1 - n * (recul + 1)
+  return Array.from({ length: n }, (_, i) => ({ debut: debut(premier + i), fin: debut(premier + i + 1) }))
 }
 
 export function totaliser(journal: Journal, { debut, fin }: Periode): Journee {
@@ -90,4 +94,74 @@ export function totaliser(journal: Journal, { debut, fin }: Periode): Journee {
     total.temps += x.temps
   }
   return total
+}
+
+// --- Vitesse et régularité ---
+
+const MINUTE = 60_000
+/** En dessous, la vitesse n'aurait pas de sens. */
+const TEMPS_MINIMUM = 10 * MINUTE
+
+/** Additionne les journaux de plusieurs projets. */
+export function reunir(journaux: Journal[]): Journal {
+  let total: Journal = {}
+  for (const journal of journaux)
+    for (const [jour, x] of Object.entries(journal)) total = ajouter(total, jour, x.rangs, x.temps)
+  return total
+}
+
+/**
+ * Rangs par heure, ou null si on ne peut pas savoir. Seuls comptent les jours où
+ * un projet a des rangs et du temps : sinon, oublier le chronomètre fausserait tout.
+ */
+export function vitesse(journaux: Journal[], periode?: Periode): number | null {
+  let [rangs, temps] = [0, 0]
+  const [de, a] = periode ? [cleJour(periode.debut), cleJour(periode.fin)] : ['', '~']
+  for (const journal of journaux) {
+    for (const [jour, x] of Object.entries(journal)) {
+      if (jour < de || jour >= a || x.rangs === 0 || x.temps === 0) continue
+      rangs += x.rangs
+      temps += x.temps
+    }
+  }
+  return temps < TEMPS_MINIMUM ? null : (rangs * 60 * MINUTE) / temps
+}
+
+/** Un chronomètre lancé par erreur quelques secondes ne fait pas une journée d'ouvrage. */
+const estActif = (x: Journee | undefined) => x !== undefined && (x.rangs > 0 || x.temps >= MINUTE)
+
+/** Les jours où il s'est passé quelque chose, du plus ancien au plus récent. */
+export const joursActifs = (journal: Journal) =>
+  Object.keys(journal)
+    .filter((jour) => estActif(journal[jour]))
+    .sort()
+
+function lireJour(cle: string) {
+  const [a, m, j] = cle.split('-').map(Number)
+  return new Date(a, m - 1, j)
+}
+/** Passe par le calendrier : un jour de changement d'heure ne dure pas 24 heures. */
+export const decaler = (d: Date, jours: number) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + jours)
+
+/** Jours d'affilée. La série en cours tient encore si rien n'a été fait aujourd'hui. */
+export function series(journal: Journal, maintenant: number) {
+  let [record, longueur] = [0, 0]
+  let attendu = ''
+  for (const jour of joursActifs(journal)) {
+    longueur = jour === attendu ? longueur + 1 : 1
+    record = Math.max(record, longueur)
+    attendu = cleJour(decaler(lireJour(jour), 1))
+  }
+  const aujourdhui = cleJour(maintenant)
+  const enCours = attendu === aujourdhui || attendu === cleJour(decaler(new Date(maintenant), 1))
+  return { actuelle: enCours ? longueur : 0, record }
+}
+
+/** Jour de la semaine le plus chargé (0 : dimanche), ou null sans donnée. */
+export function jourFavori(journal: Journal, mesure: keyof Journee): number | null {
+  const totaux = Array<number>(7).fill(0)
+  for (const [jour, x] of Object.entries(journal)) totaux[lireJour(jour).getDay()] += x[mesure]
+  const max = Math.max(...totaux)
+  return max > 0 ? totaux.indexOf(max) : null
 }

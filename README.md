@@ -142,6 +142,7 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 **Organisation et suivi**
 - [x] Ranger les projets dans des dossiers et les filtrer
 - [x] Voir ses statistiques par jour, semaine et mois
+- [x] Suivre sa vitesse, sa régularité, et le temps, les pelotes et le coût de chaque projet
 
 ## Étape 3 : outils
 
