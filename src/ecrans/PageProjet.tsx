@@ -12,7 +12,7 @@ import {
   peutGarderAllume,
   useEcranAllume,
 } from '../ecranAllume'
-import { cout, coutTotal, ecrirePelotes, euros, totalPelotes, type Laine } from '../laines'
+import { coutTotal, ecrirePelotes, totalPelotes, type Laine } from '../laines'
 import type { Patron } from '../patrons'
 import { deduireParties, ouverte, transformer } from '../parties'
 import { allerVers, remplacerPar } from '../route'
@@ -27,6 +27,7 @@ import { FormPartie, FormRang } from './FormPartie'
 import { FormPatron } from './FormPatron'
 import { FormRappel } from './FormRappel'
 import { LigneChrono } from './LigneChrono'
+import { Montant } from './Montant'
 
 type Fenetre =
   | { type: 'rang' }
@@ -46,6 +47,7 @@ const RAPPELS_VISIBLES = 6
 export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) => void }) {
   const { projet } = props
   const photo = usePhoto(projet)
+  const [coutVisible, setCoutVisible] = useState(false)
   const [fenetre, setFenetre] = useState<Fenetre | null>(null)
   const [ecranAllume, setEcranAllume] = useState(lireEcranAllume)
   useEcranAllume(ecranAllume)
@@ -199,14 +201,12 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
               <li key={l.id}>
                 <button
                   type="button"
-                  className="laine"
                   onClick={() => setFenetre({ type: 'laine', laine: l })}
                 >
                   <strong>{l.nom}</strong>
-                  <strong>{l.prix !== null && euros(cout(l)!)}</strong>
                   <span>
                     {ecrirePelotes(l.pelotes)}
-                    {l.prix === null ? ' · prix à compléter' : ` à ${euros(l.prix)}`}
+                    {l.prix === null && ' · prix à compléter'}
                   </span>
                 </button>
               </li>
@@ -221,7 +221,11 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
                   {sansPrix > 0 && `, dont ${sansPrix === 1 ? '1 fil' : `${sansPrix} fils`} sans prix`}
                 </small>
               </span>
-              <strong>{euros(coutTotal(projet.laines))}</strong>
+              <Montant
+                centimes={coutTotal(projet.laines)}
+                visible={coutVisible}
+                basculer={() => setCoutVisible(!coutVisible)}
+              />
             </p>
           )}
           <button type="button" className="ajout" onClick={() => setFenetre({ type: 'laine' })}>

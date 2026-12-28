@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { nouveauProjet } from './compteurs'
@@ -137,7 +137,12 @@ test('les pelotes et leur prix donnent le coût du projet', async () => {
   fireEvent.change(screen.getByLabelText(/^Prix/), { target: { value: '4,90' } })
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   const total = await screen.findByText('Coût du projet')
-  expect(total.closest('p')!.textContent).toMatch(/2,5 pelotes12,25\s€/)
+  const ligne = total.closest('p')!
+  expect(document.body.textContent).not.toMatch(/12,25|4,90/)
+  fireEvent.click(screen.getByRole('button', { name: 'Montant masqué, afficher' }))
+  expect(ligne.textContent).toMatch(/2,5 pelotes12,25\s€/)
+  fireEvent.click(screen.getByRole('button', { name: /masquer$/ }))
+  expect(ligne.textContent).not.toContain('12,25')
 })
 
 test('un fil du stock passe dans un projet, et le stock diminue', async () => {
@@ -185,6 +190,8 @@ test('les statistiques comptent par période et par projet', async () => {
   expect(await texte('Vitesse')).toBe('Vitesse12 rangs/h')
   expect(await texte("Jours d'ouvrage")).toBe("Jours d'ouvrage1 sur 7avant : 1")
   const fiche = screen.getAllByRole('link', { name: 'Gilet' }).map((l) => l.closest('li')).find(Boolean)!
+  expect(fiche.textContent).not.toContain('7,00')
+  fireEvent.click(within(fiche).getByRole('button', { name: 'Montant masqué, afficher' }))
   expect(fiche.textContent!.replace(/\s/g, ' ')).toBe('Gilet0 min · 90 rangs · 12 rangs/h · 2 pelotes · 7,00 €')
 
   fireEvent.click(screen.getByRole('button', { name: 'Période précédente' }))
