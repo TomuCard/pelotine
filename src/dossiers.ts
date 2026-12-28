@@ -12,7 +12,8 @@ export const grouper = (projets: Projet[]) =>
     .map((dossier) => ({ dossier, projets: projets.filter((p) => p.dossier === dossier) }))
     .filter((g) => g.projets.length > 0)
 
-const simplifier = (s: string) =>
+/** Pour chercher sans tenir compte des accents ni des majuscules. */
+export const simplifier = (s: string) =>
   s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export interface Filtre {

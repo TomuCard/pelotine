@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : projets, compteurs, chronomètre, patrons annotés, grilles, statistiques et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : projets, compteurs, chronomètre, patrons annotés, grilles, statistiques, outils, stock et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -24,14 +24,13 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 - L'app s'appelle **Pelotine**.
 - L'app ne coûte rien à faire tourner.
 - Elle se partage facilement et se met à jour toute seule, sans APK à retélécharger.
-- Elle est uniquement en français.
+- Elle est uniquement en français, glossaire compris.
 - Chaque personne sauvegarde ses projets sur **son propre Google Drive**, dès la première version.
 
 ## Ce qui reste à décider
 
 - [ ] La licence open source (MIT pour l'instant, simple et permissive)
 - [ ] Le découpage en étapes, en particulier le contenu de la première version
-- [ ] Le glossaire : abréviations françaises seulement, ou aussi la traduction des abrégés anglais, fréquents dans les patrons
 
 ### Choix techniques
 
@@ -146,12 +145,12 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 
 ## Étape 3 : outils
 
-- [ ] Convertir les unités
-- [ ] Convertir les tailles de crochets, d'aiguilles et les épaisseurs de fil
-- [ ] Adapter un patron à son échantillon
-- [ ] Répartir les augmentations et les diminutions
-- [ ] Consulter un glossaire des abréviations
-- [ ] Gérer son stock de fils et de matériel
+- [x] Convertir les unités
+- [x] Convertir les tailles de crochets, d'aiguilles et les épaisseurs de fil
+- [x] Adapter un patron à son échantillon
+- [x] Répartir les augmentations et les diminutions
+- [x] Consulter un glossaire des abréviations
+- [x] Gérer son stock de fils et de matériel
 - [x] Calculer le coût d'un projet pour soi, avec le nombre de pelotes et leur prix
 
 ## Étape 4 : création de patrons
@@ -176,6 +175,8 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 - **Reconnexion à Google.** Sans serveur, l'accès à Drive est de courte durée et son renouvellement demande [une action de la personne](https://developers.google.com/identity/oauth2/web/guides/use-token-model). La sauvegarde ne peut donc pas être totalement invisible.
 - **Archives.** Le Drive garde une copie de tous les projets par jour de sauvegarde, pour les 10 derniers jours utilisés. La copie du jour date de la première sauvegarde de la journée.
 - **Format des sauvegardes.** Il a un numéro de version, à augmenter à chaque nouvelle donnée (voir `src/sauvegarde.ts`). Une app restée ancienne refuse alors la sauvegarde au lieu d'en perdre une partie.
+- **Stock.** Il a son propre fichier dans le Drive, `stock`. Si deux appareils changent le même article, le changement le plus récent gagne. Les archives quotidiennes ne contiennent pas le stock ; la copie dans un fichier, si.
+- **Tailles et épaisseurs de fil.** Les tailles américaines et les épaisseurs viennent du [Craft Yarn Council](https://www.craftyarncouncil.com/standards/hooks-and-needles), les anciens numéros britanniques de [Garnstudio](https://www.garnstudio.com/conversions.php?cid=8) et de [Black Sheep Wools](https://www.blacksheepwools.com/blogs/news/knitting-needle-conversion-chart).
 - **Pages retouchées.** Le fichier importé n'est jamais modifié : recadrer, tourner, couper ou coller ne change que la façon de le montrer.
 - **Mode « Test » de Google.** Il est limité à 100 personnes et les autorisations [expirent au bout de 7 jours](https://support.google.com/cloud/answer/15549945). Il convient au développement, pas au partage.
 - **Accès demandé à Drive.** `drive.appdata` est [classé non sensible par Google](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) et se limite aux données de l'app. Il faut vérifier ce que deviennent ces données si la personne retire l'accès à l'app, et l'en avertir.

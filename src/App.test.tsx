@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
 import { nouveauProjet } from './compteurs'
-import { enregistrer, modifier } from './stockage'
+import { enregistrer, lireEtat, modifier } from './stockage'
 
 afterEach(() => {
   cleanup()
@@ -79,6 +79,35 @@ test('les pelotes et leur prix donnent le coût du projet', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
   const total = await screen.findByText('Coût du projet')
   expect(total.closest('p')!.textContent).toMatch(/2,5 pelotes12,25\s€/)
+})
+
+test('un fil du stock passe dans un projet, et le stock diminue', async () => {
+  const projet = nouveauProjet({ nom: 'Snood', fil: '', outil: '', notes: '' })
+  await enregistrer(projet)
+  window.location.hash = '#/outils/stock'
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un fil' }))
+  fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Alpaga gris' } })
+  fireEvent.change(screen.getByLabelText('Pelotes en stock'), { target: { value: '5' } })
+  fireEvent.change(screen.getByLabelText(/^Prix/), { target: { value: '6,50' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  await screen.findByText('5 pelotes · 6,50 € la pelote', { normalizer: (t) => t.replace(/\s/g, ' ') })
+
+  act(() => {
+    window.location.hash = `#/projet/${projet.id}`
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Ajouter des pelotes' }))
+  const choix = screen.getByLabelText('Prendre dans le stock') as HTMLSelectElement
+  fireEvent.change(choix, { target: { value: choix.options[1].value } })
+  expect((screen.getByLabelText('Fil') as HTMLInputElement).value).toBe('Alpaga gris')
+  fireEvent.change(screen.getByLabelText('Pelotes utilisées'), { target: { value: '1,5' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+  await screen.findByText('Coût du projet')
+  await vi.waitFor(() => expect(lireEtat().stock[0].quantite).toBe(3.5))
+  expect(lireEtat().projets!.find((p) => p.id === projet.id)!.laines[0]).toMatchObject({
+    pelotes: 1.5,
+    prix: 650,
+  })
 })
 
 test('le thème sombre s’active et se retient', async () => {

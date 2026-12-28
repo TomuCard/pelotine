@@ -1,6 +1,13 @@
 import type { Projet } from '../compteurs'
 import type { Patron } from '../patrons'
-import { ecrireTexte, lireTexte, type ProjetComplet } from '../sauvegarde'
+import {
+  ecrireStock,
+  ecrireTexte,
+  lireTexte,
+  lireTexteStock,
+  type ProjetComplet,
+} from '../sauvegarde'
+import { empreinte, type Article } from '../stock'
 import type { Drive, FichierDrive } from './api'
 
 /**
@@ -9,6 +16,7 @@ import type { Drive, FichierDrive } from './api'
  *   photo-<id>-<date>    une photo, jamais modifiée
  *   patron-<id>-<n>      une page de patron, jamais modifiée
  *   archive-<jour>       tous les projets en texte, une fois par jour
+ *   stock                tous les articles du stock ; le plus récent de chacun gagne
  *
  * Pour chaque projet, on compare trois versions : celle de l'appareil, celle du
  * Drive, et la « base », la dernière vue identique des deux côtés.
@@ -27,6 +35,9 @@ export interface Appareil {
   noterBase: (id: string, version: string | null) => void
   /** Projets supprimés volontairement sur cet appareil. */
   lireSuppressions: () => string[]
+  /** Garde la version la plus récente de chaque article, et renvoie le résultat. */
+  fusionnerStock: (recus: Article[]) => Promise<Article[]>
+  noterStock: (empreinte: string) => void
 }
 
 export interface Bilan {
@@ -187,8 +198,22 @@ export async function synchroniser(
     }
   }
 
+  await synchroniserStock(drive, index, appareil)
   await archiver(drive, index, appareil, maintenant)
   return bilan
+}
+
+async function synchroniserStock(drive: Distant, index: Index, appareil: Appareil) {
+  const fichier = index.get('stock')
+  const recus = fichier ? lireTexteStock(await (await drive.telecharger(fichier.id)).text()) : []
+  const fusion = await appareil.fusionnerStock(recus)
+  const suivante = empreinte(fusion)
+  // Si deux appareils écrivent en même temps, chacun garde ses articles et les renverra.
+  if (suivante !== empreinte(recus)) {
+    const contenu = new Blob([ecrireStock(fusion)], { type: 'application/json' })
+    await drive.envoyer('stock', contenu, {}, fichier?.id)
+  }
+  appareil.noterStock(suivante)
 }
 
 /** Une archive par jour, puis ménage des archives et des pièces devenues inutiles. */

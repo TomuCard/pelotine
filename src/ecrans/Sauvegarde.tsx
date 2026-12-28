@@ -11,19 +11,30 @@ import {
   type ProjetComplet,
   type Tri,
 } from '../sauvegarde'
-import { importerProjets, lireTout } from '../stockage'
+import { trierStock, type TriStock } from '../stock'
+import { enregistrerArticles, importerProjets, lireStock, lireTout, useStockage } from '../stockage'
 import { PanneauDrive } from './PanneauDrive'
 
 const compter = (n: number) => (n > 1 ? `${n} projets` : `${n} projet`)
+const compterArticles = (n: number) => (n > 1 ? `${n} articles du stock` : `${n} article du stock`)
 const taille = (octets: number) =>
   octets < 1_000_000
     ? `${Math.ceil(octets / 1000)} ko`
     : `${(octets / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
 
+/** Ce que contient une copie, comparé à cet appareil. */
+interface Choix {
+  projets: Tri
+  stock: TriStock
+}
+const STOCK_VIDE: TriStock = { nouveaux: [], differents: [] }
+
 export function Sauvegarde({ projets }: { projets: Projet[] }) {
   // Une mise à jour ne doit pas couper le choix d'un fichier.
   useSaisie()
-  const [tri, setTri] = useState<Tri | null>(null)
+  const [tri, setTri] = useState<Choix | null>(null)
+  const { stock } = useStockage()
+  const articles = stock.filter((a) => !a.supprime).length
   return (
     <>
       <nav>
@@ -33,9 +44,9 @@ export function Sauvegarde({ projets }: { projets: Projet[] }) {
         <h1>Sauvegarde</h1>
         <PanneauDrive
           projets={projets}
-          restaurer={(complets) => setTri(trier(complets, projets))}
+          restaurer={(complets) => setTri({ projets: trier(complets, projets), stock: STOCK_VIDE })}
         />
-        {projets.length > 0 && <Copier nombre={projets.length} />}
+        {projets.length + articles > 0 && <Copier nombre={projets.length} articles={articles} />}
         <Restaurer projets={projets} tri={tri} setTri={setTri} />
       </main>
     </>
@@ -50,7 +61,7 @@ function partageable(fichier: File) {
   return 'standalone' in navigator && navigator.canShare?.({ files: [fichier] })
 }
 
-function Copier({ nombre }: { nombre: number }) {
+function Copier({ nombre, articles }: { nombre: number; articles: number }) {
   const [pret, setPret] = useState<{ fichier: File; date: number } | 'erreur' | null>(null)
   const [derniere, setDerniere] = useState(lireDerniereCopie)
 
@@ -59,7 +70,7 @@ function Copier({ nombre }: { nombre: number }) {
     let abandonne = false
     async function preparer() {
       const date = Date.now()
-      const contenu = await exporter(await lireTout(), date)
+      const contenu = await exporter(await lireTout(), await lireStock(), date)
       const nom = `pelotine-${new Date(date).toLocaleDateString('sv')}.zip`
       if (!abandonne) setPret({ fichier: new File([contenu], nom, { type: contenu.type }), date })
     }
@@ -94,7 +105,8 @@ function Copier({ nombre }: { nombre: number }) {
     <section>
       <h2>Copie dans un fichier</h2>
       <p>
-        Un seul fichier contient {compter(nombre)}, avec les compteurs, les photos et les patrons.
+        Un seul fichier contient {compter(nombre)}, avec les compteurs, les photos et les patrons
+        {articles > 0 && ', et votre stock'}.
         Rangez-le ailleurs que sur cet appareil, par exemple dans votre Drive ou vos e-mails.
       </p>
       {pret === 'erreur' ? (
@@ -122,10 +134,11 @@ function Copier({ nombre }: { nombre: number }) {
 
 function Restaurer(props: {
   projets: Projet[]
-  tri: Tri | null
-  setTri: (tri: Tri | null) => void
+  tri: Choix | null
+  setTri: (tri: Choix | null) => void
 }) {
   const { projets, tri, setTri } = props
+  const { stock } = useStockage()
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -136,7 +149,8 @@ function Restaurer(props: {
     setMessage(null)
     setOccupe(true)
     try {
-      setTri(trier(await lireSauvegarde(fichier), projets))
+      const contenu = await lireSauvegarde(fichier)
+      setTri({ projets: trier(contenu.projets, projets), stock: trierStock(contenu.stock, stock) })
     } catch (e) {
       const texte =
         e instanceof ErreurSauvegarde ? e.message : "Ce fichier n'a pas pu être ouvert."
@@ -151,20 +165,32 @@ function Restaurer(props: {
     e.preventDefault()
     if (!tri) return
     const remplacer = new FormData(e.currentTarget).get('conflit') === 'fichier'
-    const choisis: ProjetComplet[] = [...tri.nouveaux, ...(remplacer ? tri.differents : [])]
+    const choisir = <T,>({ nouveaux, differents }: { nouveaux: T[]; differents: T[] }) =>
+      remplacer ? [...nouveaux, ...differents] : nouveaux
+    const choisis = choisir(tri.projets)
+    const articles = choisir(tri.stock)
     setOccupe(true)
-    const reussi = choisis.length === 0 || (await importerProjets(choisis))
+    const reussi =
+      (choisis.length === 0 || (await importerProjets(choisis))) &&
+      (articles.length === 0 || (await enregistrerArticles(articles)))
     setOccupe(false)
     if (!reussi) return
     setTri(null)
     setMessage({
       texte:
-        choisis.length === 0
+        choisis.length + articles.length === 0
           ? "Rien n'a été changé."
-          : `${compter(choisis.length)} ${choisis.length > 1 ? 'restaurés' : 'restauré'}.`,
+          : `Restauré : ${[
+              choisis.length > 0 && compter(choisis.length),
+              articles.length > 0 && compterArticles(articles.length),
+            ]
+              .filter(Boolean)
+              .join(' et ')}.`,
       erreur: false,
     })
   }
+
+  const differents = tri ? tri.projets.differents.length + tri.stock.differents.length : 0
 
   return (
     <section>
@@ -186,12 +212,18 @@ function Restaurer(props: {
       {tri && (
         <form className="tri" onSubmit={valider} ref={montrer}>
           <h3>Contenu de la sauvegarde</h3>
-          <Noms titre="À ajouter" complets={tri.nouveaux} />
-          <Noms titre="Déjà à jour" complets={tri.identiques} />
-          <Noms titre="Différents sur cet appareil" complets={tri.differents} />
-          {tri.differents.length > 0 && (
+          <Noms titre="À ajouter" complets={tri.projets.nouveaux} />
+          <Noms titre="Déjà à jour" complets={tri.projets.identiques} />
+          <Noms titre="Différents sur cet appareil" complets={tri.projets.differents} />
+          {tri.stock.nouveaux.length > 0 && (
+            <p>À ajouter au stock : {tri.stock.nouveaux.map((a) => a.nom).join(', ')}</p>
+          )}
+          {tri.stock.differents.length > 0 && (
+            <p>Différents dans le stock : {tri.stock.differents.map((a) => a.nom).join(', ')}</p>
+          )}
+          {differents > 0 && (
             <fieldset>
-              <legend>Pour les projets différents</legend>
+              <legend>Pour ce qui est différent</legend>
               <label className="choix">
                 <input type="radio" name="conflit" value="appareil" defaultChecked />
                 Garder ceux de cet appareil
@@ -202,7 +234,7 @@ function Restaurer(props: {
               </label>
             </fieldset>
           )}
-          {tri.nouveaux.length + tri.differents.length > 0 ? (
+          {tri.projets.nouveaux.length + tri.stock.nouveaux.length + differents > 0 ? (
             <button className="bouton" disabled={occupe}>
               Restaurer
             </button>
