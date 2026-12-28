@@ -3,6 +3,7 @@ import type { Projet } from './compteurs'
 import { Aide } from './ecrans/Aide'
 import { FormProjet } from './ecrans/FormProjet'
 import { Liste } from './ecrans/Liste'
+import { Outils } from './ecrans/Outils'
 import { PageProjet } from './ecrans/PageProjet'
 import { Sauvegarde } from './ecrans/Sauvegarde'
 import { Statistiques } from './ecrans/Statistiques'
@@ -71,6 +72,7 @@ function Ecran(props: {
   if (page === 'aide') return <Aide />
   if (page === 'sauvegarde') return <Sauvegarde projets={props.projets} />
   if (page === 'statistiques') return <Statistiques projets={props.projets} />
+  if (page === 'outils') return <Outils outil={id} />
   if (page === 'nouveau') return <FormProjet projets={props.projets} />
   const projet = page === 'projet' && props.projets.find((p) => p.id === id)
   if (!projet) return <Liste projets={props.projets} />

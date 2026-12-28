@@ -7,6 +7,7 @@ import { quart, type Point, type Rect } from './geometrie'
 import { CASES_MAX, COINS, type Coin, type Grille } from './grilles'
 import type { Journal } from './journal'
 import type { Laine } from './laines'
+import { GENRES, type Article, type Genre } from './stock'
 import { borner, COULEURS, type Couleur, type Patron, type Signet } from './patrons'
 
 /** Un projet et ses fichiers. */
@@ -25,8 +26,11 @@ export interface ProjetComplet {
  * Les anciennes versions doivent toujours pouvoir être lues.
  *   2 : annotations, signets, grilles, pages retouchées, dossiers et journal.
  *   3 : pelotes utilisées et leur prix.
+ *   4 : stock, dans le fichier exporté seulement. Les projets n'ont pas changé :
+ *       leur texte dans le Drive reste en version 3, que l'app d'avant sait lire.
  */
-const VERSION = 3
+const VERSION = 4
+const VERSION_PROJETS = 3
 const SOMMAIRE = 'pelotine.json'
 const cheminPhoto = (projet: Projet) => `photos/${projet.id}.jpg`
 const cheminPage = (patron: Patron, i: number) =>
@@ -36,7 +40,11 @@ export class ErreurSauvegarde extends Error {}
 
 const octets = async (b: Blob) => new Uint8Array(await b.arrayBuffer())
 
-export async function exporter(complets: ProjetComplet[], maintenant = Date.now()) {
+export async function exporter(
+  complets: ProjetComplet[],
+  stock: Article[] = [],
+  maintenant = Date.now(),
+) {
   const contenu: Zippable = {}
   const projets: Projet[] = []
   for (const { projet, photo, patrons } of complets) {
@@ -55,12 +63,17 @@ export async function exporter(complets: ProjetComplet[], maintenant = Date.now(
     }
   }
   contenu[SOMMAIRE] = strToU8(
-    JSON.stringify({ format: 'pelotine', version: VERSION, creeLe: maintenant, projets }),
+    JSON.stringify({ format: 'pelotine', version: VERSION, creeLe: maintenant, projets, stock }),
   )
   return new Blob([zipSync(contenu)], { type: 'application/zip' })
 }
 
-export async function lireSauvegarde(fichier: Blob): Promise<ProjetComplet[]> {
+export interface Contenu {
+  projets: ProjetComplet[]
+  stock: Article[]
+}
+
+export async function lireSauvegarde(fichier: Blob): Promise<Contenu> {
   let contenu: Record<string, Uint8Array<ArrayBuffer>>
   let sommaire: Objet
   try {
@@ -77,7 +90,7 @@ export async function lireSauvegarde(fichier: Blob): Promise<ProjetComplet[]> {
       if (!donnees) throw new Error(`Fichier absent : ${chemin}`)
       return new Blob([donnees], { type })
     }
-    return liste(sommaire.projets, lireProjet).map((projet) => ({
+    const projets = liste(sommaire.projets, lireProjet).map((projet) => ({
       projet,
       photo: projet.photoLe === null ? undefined : extraire(cheminPhoto(projet), 'image/jpeg'),
       patrons: Object.fromEntries(
@@ -89,6 +102,7 @@ export async function lireSauvegarde(fichier: Blob): Promise<ProjetComplet[]> {
         ]),
       ),
     }))
+    return { projets, stock: listeFacultative(sommaire.stock, lireArticle) }
   } catch {
     throw new ErreurSauvegarde("Cette sauvegarde est incomplète. Rien n'a été importé.")
   }
@@ -96,12 +110,22 @@ export async function lireSauvegarde(fichier: Blob): Promise<ProjetComplet[]> {
 
 /** Projets en texte, sans leurs fichiers : le format des fichiers Google Drive. */
 export const ecrireTexte = (projets: Projet[]) =>
-  JSON.stringify({ format: 'pelotine', version: VERSION, projets })
+  JSON.stringify({ format: 'pelotine', version: VERSION_PROJETS, projets })
 
 export function lireTexte(texte: string): Projet[] {
   const sommaire = objet(JSON.parse(texte))
   verifierVersion(sommaire)
   return liste(sommaire.projets, lireProjet)
+}
+
+/** Le stock a son propre fichier dans le Drive, que l'app d'avant laisse tranquille. */
+export const ecrireStock = (stock: Article[]) =>
+  JSON.stringify({ format: 'pelotine', version: VERSION, stock })
+
+export function lireTexteStock(texte: string): Article[] {
+  const sommaire = objet(JSON.parse(texte))
+  verifierVersion(sommaire)
+  return liste(sommaire.stock, lireArticle)
 }
 
 function verifierVersion({ version }: Objet) {
@@ -173,6 +197,17 @@ const lireLaine = (o: Objet): Laine => ({
   nom: chaine(o.nom),
   pelotes: Math.max(0, reel(o.pelotes)),
   prix: ouNul(o.prix, entier),
+})
+
+const lireArticle = (o: Objet): Article => ({
+  id: identifiant(o.id),
+  genre: parmi<Genre>(GENRES, o.genre, 'fil'),
+  nom: chaine(o.nom),
+  quantite: Math.max(0, reel(o.quantite)),
+  prix: ouNul(o.prix, entier),
+  note: chaine(o.note),
+  modifieLe: reel(o.modifieLe),
+  supprime: o.supprime === true,
 })
 
 function parmi<T extends string>(choix: Record<T, unknown>, v: unknown, defaut: NoInfer<T>): T {
@@ -346,7 +381,11 @@ export function lireDerniereCopie(): number | null {
 export const noterCopie = (date: number) => localStorage.setItem(CLE, String(date))
 
 /** Vrai s'il y a des changements jamais copiés, ou copiés il y a trop longtemps. */
-export function copieEnRetard(projets: Projet[], derniere: number | null, maintenant: number) {
-  if (derniere === null) return projets.length > 0
-  return maintenant - derniere > DELAI && projets.some((p) => p.modifieLe > derniere)
+export function copieEnRetard(
+  donnees: { modifieLe: number }[],
+  derniere: number | null,
+  maintenant: number,
+) {
+  if (derniere === null) return donnees.length > 0
+  return maintenant - derniere > DELAI && donnees.some((p) => p.modifieLe > derniere)
 }

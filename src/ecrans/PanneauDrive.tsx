@@ -11,6 +11,7 @@ import {
 } from '../drive/connexion'
 import { preparerGoogle } from '../drive/google'
 import type { ProjetComplet } from '../sauvegarde'
+import { useStockage } from '../stockage'
 
 const UN_JOUR = 86_400_000
 
@@ -29,7 +30,8 @@ export function EtatSauvegarde({ projets }: { projets: Projet[] }) {
   const drive = useDrive()
   const [ouverture] = useState(Date.now)
   useGooglePret(!drive.autorise)
-  const reste = resteASauvegarder(projets, drive.bases)
+  const { stock } = useStockage()
+  const reste = resteASauvegarder({ projets, stock }, drive)
   const ancienne = drive.derniere === null || ouverture - drive.derniere > UN_JOUR
   // Sans autorisation, l'appareil ignore ce qui a changé ailleurs.
   const aVerifier = !drive.occupe && !drive.autorise
@@ -82,7 +84,7 @@ export function PanneauDrive(props: {
       <section>
         <h2>Google Drive</h2>
         <p>
-          Vos projets sont copiés dans votre propre Google Drive et se retrouvent sur tous vos
+          Vos projets et votre stock sont copiés dans votre propre Google Drive et se retrouvent sur tous vos
           appareils. Pelotine ne voit que son espace réservé, pas vos autres fichiers.
         </p>
         {drive.erreur && (
@@ -145,6 +147,8 @@ function Archives({ restaurer }: { restaurer: (complets: ProjetComplet[]) => voi
       ) : jours.length === 0 ? (
         <p>Aucune sauvegarde précédente pour le moment.</p>
       ) : (
+        <>
+        <p className="discret">Elles contiennent les projets, pas le stock.</p>
         <ul>
           {jours.map((jour) => (
             <li key={jour}>
@@ -159,6 +163,7 @@ function Archives({ restaurer }: { restaurer: (complets: ProjetComplet[]) => voi
             </li>
           ))}
         </ul>
+        </>
       )}
       {occupe && <p role="status">Chargement…</p>}
       {erreur && (

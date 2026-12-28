@@ -4,6 +4,7 @@ import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
 import { PATRON_VIDE } from './patrons'
 import type { ProjetComplet } from './sauvegarde'
+import { fusionner, retirer, type Article } from './stock'
 import { noterSuppression } from './suppressions'
 
 interface Schema extends DBSchema {
@@ -11,15 +12,18 @@ interface Schema extends DBSchema {
   photos: { key: string; value: Blob }
   /** Pages d'un patron : un seul PDF, ou une photo par page. */
   fichiers: { key: string; value: Blob[] }
+  stock: { key: string; value: Article }
 }
 
 export interface Etat {
   /** null tant que la lecture n'est pas terminée. */
   projets: Projet[] | null
+  /** Avec les articles supprimés, que les autres appareils doivent connaître. */
+  stock: Article[]
   erreur: string | null
 }
 
-let etat: Etat = { projets: null, erreur: null }
+let etat: Etat = { projets: null, stock: [], erreur: null }
 const abonnes = new Set<() => void>()
 /** Prévient les autres onglets ouverts sur Pelotine. */
 const canal = new BroadcastChannel('pelotine')
@@ -30,7 +34,7 @@ function publier(suite: Partial<Etat>) {
   abonnes.forEach((prevenir) => prevenir())
 }
 
-const base = openDB<Schema>('pelotine', 4, {
+const base = openDB<Schema>('pelotine', 5, {
   async upgrade(db, ancienne, _nouvelle, tx) {
     if (ancienne < 1) {
       db.createObjectStore('projets', { keyPath: 'id' })
@@ -65,6 +69,7 @@ const base = openDB<Schema>('pelotine', 4, {
       const projets = tx.objectStore('projets')
       for (const p of await projets.getAll()) await projets.put({ ...p, laines: [] })
     }
+    if (ancienne < 5) db.createObjectStore('stock', { keyPath: 'id' })
   },
   // Un autre onglet a une version plus récente de l'app : on lui laisse la place.
   blocking: (_actuelle, _bloquee, evenement) => {
@@ -75,7 +80,8 @@ const base = openDB<Schema>('pelotine', 4, {
 
 async function charger() {
   try {
-    publier({ projets: await (await base).getAll('projets') })
+    const db = await base
+    publier({ projets: await db.getAll('projets'), stock: await db.getAll('stock') })
   } catch {
     publier({
       erreur:
@@ -278,6 +284,47 @@ export function importerProjets(complets: ProjetComplet[]) {
     complets.forEach(({ projet }) => remplacer(projet))
   })
 }
+
+// --- Stock ---
+
+/** Relit le stock juste avant de le changer, puis range seulement ce qui a changé. */
+async function changerStock(changer: (actuels: Article[]) => Article[]) {
+  const tx = (await base).transaction('stock', 'readwrite')
+  const actuels = await tx.store.getAll()
+  const suivants = changer(actuels)
+  const connus = new Set(actuels)
+  const changes = suivants.filter((a) => !connus.has(a))
+  for (const a of changes) void tx.store.put(a)
+  await tx.done
+  if (changes.length > 0) publier({ stock: suivants })
+  return { stock: suivants, change: changes.length > 0 }
+}
+
+export const lireStock = async () => (await base).getAll('stock')
+
+/** Pour la synchronisation : l'erreur est transmise, et l'appareil garde le plus récent. */
+export async function fusionnerStock(recus: Article[]) {
+  const { stock, change } = await changerStock((actuels) => fusionner(actuels, recus))
+  if (change) canal.postMessage(null)
+  return stock
+}
+
+/** Ajoute ou remplace ces articles, datés de maintenant pour l'emporter partout. */
+export const enregistrerArticles = (articles: Omit<Article, 'modifieLe'>[]) =>
+  ecrire(async () => {
+    await changerStock((actuels) => {
+      const nouveaux = articles.map((a) => {
+        const avant = actuels.find((x) => x.id === a.id)?.modifieLe ?? 0
+        return { ...a, modifieLe: Math.max(Date.now(), avant + 1) }
+      })
+      return fusionner(actuels, nouveaux)
+    })
+  })
+
+export const retirerDuStock = (id: string, pelotes: number) =>
+  ecrire(async () => {
+    await changerStock((actuels) => actuels.map((a) => (a.id === id ? retirer(a, pelotes) : a)))
+  })
 
 export function surChangement(prevenir: () => void) {
   abonnes.add(prevenir)

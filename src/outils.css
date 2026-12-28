@@ -1,0 +1,53 @@
+/* --- Outils --- */
+
+.resultat {
+  margin: 1rem 0;
+  font-size: 1.1rem;
+}
+
+.resultat:empty {
+  margin: 0;
+}
+
+.resultat strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.resultat ol {
+  margin-bottom: 0.75rem;
+}
+
+table {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--trait);
+  text-align: left;
+  vertical-align: bottom;
+}
+
+thead th {
+  font-weight: 400;
+  color: var(--doux);
+}
+
+.fiches {
+  margin: 1rem 0;
+}
+
+.fiches li {
+  display: grid;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--trait);
+  overflow-wrap: anywhere;
+}
+
+.fiches span {
+  color: var(--doux);
+}

@@ -2,7 +2,8 @@ import { strToU8, zipSync } from 'fflate'
 import { expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from './compteurs'
 import { PATRON_VIDE } from './patrons'
-import { copieEnRetard, exporter, lireSauvegarde, lireTexte, trier } from './sauvegarde'
+import type { Article } from './stock'
+import { copieEnRetard, ecrireTexte, exporter, lireSauvegarde, lireTexte, trier } from './sauvegarde'
 
 const projet = (plus: Partial<Projet> = {}): Projet => ({
   ...fixerRang(nouveauProjet({ nom: 'Gilet « été »', fil: 'Lin', outil: '3', notes: 'a\nb' }), 7),
@@ -49,14 +50,19 @@ test('tout ce qui est exporté revient à l’identique', async () => {
     ],
   })
   p.compteurs.push({ id: 'l', nom: 'Torsade', type: 'lie', debut: 2, fin: null, repetition: 8 })
+  const articles: Article[] = [
+    { id: 'x', genre: 'fil', nom: 'Lin', quantite: 2.5, prix: 495, note: 'Bain 3', modifieLe: 9, supprime: false },
+    { id: 'y', genre: 'materiel', nom: 'Crochet', quantite: 1, prix: null, note: '', modifieLe: 8, supprime: true },
+  ]
   const fichier = await exporter([
     {
       projet: p,
       photo: new Blob(['photo']),
       patrons: { a: [new Blob(['pdf'])], b: [new Blob(['1']), new Blob(['2'])] },
     },
-  ])
-  const [lu] = await lireSauvegarde(fichier)
+  ], articles)
+  const { projets: [lu], stock } = await lireSauvegarde(fichier)
+  expect(stock).toEqual(articles)
   expect(lu.projet).toEqual(p)
   expect(await texte(lu.photo!)).toBe('photo')
   expect(await Promise.all(lu.patrons.a.map(texte))).toEqual(['pdf'])
@@ -82,9 +88,14 @@ test('une sauvegarde de la version 2 se lit toujours', () => {
   expect(lireTexte(JSON.stringify({ format: 'pelotine', version: 2, projets: [ancien] }))).toEqual([p])
 })
 
+test('le texte des projets reste lisible par une app sans stock', () => {
+  expect(JSON.parse(ecrireTexte([])).version).toBe(3)
+})
+
 test('un chronomètre en marche est figé à l’heure de l’export', async () => {
   const p = projet({ chrono: { cumul: 1000, depuis: 5000 } })
-  const [lu] = await lireSauvegarde(await exporter([{ projet: p, patrons: {} }], 8000))
+  const { projets: [lu], stock } = await lireSauvegarde(await exporter([{ projet: p, patrons: {} }], [], 8000))
+  expect(stock).toEqual([])
   expect(lu.projet.chrono).toEqual({ cumul: 4000, depuis: null })
 })
 

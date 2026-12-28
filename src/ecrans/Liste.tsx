@@ -3,7 +3,7 @@ import type { Projet } from '../compteurs'
 import { copieEnRetard, lireDerniereCopie } from '../sauvegarde'
 import { filtrer, grouper, type Filtre } from '../dossiers'
 import { useDrive } from '../drive/connexion'
-import { usePhoto } from '../stockage'
+import { usePhoto, useStockage } from '../stockage'
 import { useInstallation } from '../useInstallation'
 import { BoutonTheme } from './BoutonTheme'
 import { BoutonRenommer, Filtres } from './Dossiers'
@@ -16,6 +16,7 @@ export function Liste({ projets }: { projets: Projet[] }) {
   const { installee } = useInstallation()
   const [ouverture] = useState(Date.now)
   const derniere = lireDerniereCopie()
+  const { stock } = useStockage()
   const drive = useDrive()
   const [filtre, setFiltre] = useState(dernierFiltre)
   function changerFiltre(suivant: Filtre) {
@@ -82,6 +83,9 @@ export function Liste({ projets }: { projets: Projet[] }) {
         <a className="bouton" href="#/nouveau">
           Nouveau projet
         </a>
+        <a className="ajout" href="#/outils">
+          Outils et stock
+        </a>
         {archives.length > 0 && (
           <details open={filtre.recherche !== '' || undefined}>
             <summary>Projets archivés ({archives.length})</summary>
@@ -92,8 +96,8 @@ export function Liste({ projets }: { projets: Projet[] }) {
             </ul>
           </details>
         )}
-        {!drive.active && projets.length > 0 && (
-          <p className={copieEnRetard(projets, derniere, ouverture) ? 'info' : 'discret'}>
+        {!drive.active && projets.length + stock.length > 0 && (
+          <p className={copieEnRetard([...projets, ...stock], derniere, ouverture) ? 'info' : 'discret'}>
             Vos projets sont enregistrés seulement sur cet appareil.{' '}
             {derniere === null
               ? "Vous n'en avez encore aucune copie."

@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from '../compteurs'
 import { PATRON_VIDE } from '../patrons'
 import type { ProjetComplet } from '../sauvegarde'
+import { empreinte, fusionner, type Article } from '../stock'
 import type { FichierDrive } from './api'
 import { lireArchive, listerArchives, synchroniser, type Appareil, type Distant } from './synchro'
 
@@ -37,6 +38,10 @@ class FauxTelephone implements Appareil {
     else this.projets.delete(id)
     return true
   }
+  stock: Article[] = []
+  envoye = ''
+  fusionnerStock = async (recus: Article[]) => (this.stock = fusionner(this.stock, recus))
+  noterStock = (e: string) => void (this.envoye = e)
   supprimes: string[] = []
   lireSuppressions = () => this.supprimes
   supprimer(id: string) {
@@ -189,4 +194,39 @@ test('les archives permettent de revenir en arrière, puis sont nettoyées', asy
   expect(drive.noms('archive-')).toHaveLength(10)
   expect(drive.noms('patron-')).toHaveLength(0)
   expect(drive.noms('photo-')).toHaveLength(0)
+})
+
+const article = (id: string, quantite: number, modifieLe: number, supprime = false): Article => ({
+  id, genre: 'fil', nom: id, quantite, prix: null, note: '', modifieLe, supprime,
+})
+const quantites = (t: FauxTelephone) =>
+  Object.fromEntries(t.stock.filter((x) => !x.supprime).map((x) => [x.id, x.quantite]))
+
+test('le stock se partage article par article, le plus récent gagne', async () => {
+  a.stock = [article('coton', 5, 1), article('lin', 2, 1)]
+  b.stock = [article('laine', 3, 1)]
+  for (const t of [a, b, a]) await synchro(t)
+  expect(quantites(a)).toEqual({ coton: 5, lin: 2, laine: 3 })
+  expect(quantites(b)).toEqual(quantites(a))
+
+  // Modifiés chacun de son côté, dont une suppression.
+  a.stock = fusionner(a.stock, [article('coton', 4, 2), article('lin', 2, 3, true)])
+  b.stock = fusionner(b.stock, [article('coton', 1, 3), article('laine', 9, 2)])
+  for (const t of [a, b, a]) await synchro(t)
+  expect(quantites(a)).toEqual({ coton: 1, laine: 9 })
+  expect(quantites(b)).toEqual(quantites(a))
+  expect(a.envoye).toBe(empreinte(b.stock))
+
+  drive.envois = 0
+  await synchro(a)
+  await synchro(b)
+  expect(drive.envois).toBe(0)
+})
+
+test('un téléphone vidé retrouve son stock', async () => {
+  a.stock = [article('coton', 5, 1)]
+  await synchro(a)
+  a = new FauxTelephone()
+  await synchro(a)
+  expect(quantites(a)).toEqual({ coton: 5 })
 })
