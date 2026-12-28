@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { nouveauProjet } from './compteurs'
-import { filtrer, listerDossiers } from './dossiers'
+import { filtrer, grouper, listerDossiers } from './dossiers'
 
 const projet = (nom: string, dossier = '', fil = '') =>
   nouveauProjet({ nom, dossier, fil, outil: '', notes: '' })
@@ -14,6 +14,14 @@ test('cherche sans accents, dans plusieurs champs, et par dossier', () => {
   expect(noms('echarpe BLEUE')).toEqual(['Écharpe'])
   expect(noms('noel')).toEqual(['Écharpe'])
   expect(noms('', 'été')).toEqual(['Bonnet'])
-  expect(noms('', '')).toEqual(['Pull'])
   expect(noms('pull', 'été')).toEqual([])
+})
+
+test('range les projets par dossier, ceux sans dossier en premier', () => {
+  const lire = grouper([...projets, projet('Mitaines', 'Noël')]).map((g) => [
+    g.dossier,
+    ...g.projets.map((p) => p.nom),
+  ])
+  expect(lire).toEqual([['', 'Pull'], ['été', 'Bonnet'], ['Noël', 'Écharpe', 'Mitaines']])
+  expect(grouper([projets[0]]).map((g) => g.dossier)).toEqual(['Noël'])
 })

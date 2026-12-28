@@ -52,10 +52,9 @@ export function Filtres(props: {
   const choix = [
     { nom: 'Tous', dossier: null },
     ...dossiers.map((d) => ({ nom: d, dossier: d })),
-    ...(projets.some((p) => !p.dossier) ? [{ nom: 'Sans dossier', dossier: '' }] : []),
   ]
   return (
-    <div role="search">
+    <div role="search" className="recherche">
       <input
         type="search"
         aria-label="Chercher un projet"

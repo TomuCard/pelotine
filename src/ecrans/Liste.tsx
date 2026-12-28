@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { Projet } from '../compteurs'
 import { copieEnRetard, lireDerniereCopie } from '../sauvegarde'
-import { filtrer, type Filtre } from '../dossiers'
+import { filtrer, grouper, type Filtre } from '../dossiers'
 import { useDrive } from '../drive/connexion'
 import { usePhoto } from '../stockage'
 import { useInstallation } from '../useInstallation'
@@ -61,11 +61,17 @@ export function Liste({ projets }: { projets: Projet[] }) {
           <Filtres projets={projets} filtre={actuel} changer={changerFiltre} />
         )}
         {projets.length > 0 && tries.length === 0 && <p>Aucun projet ne correspond.</p>}
-        <ul className="projets">
-          {actifs.map((p) => (
-            <Carte key={p.id} projet={p} />
-          ))}
-        </ul>
+        {grouper(actifs).map((g) => (
+          <Fragment key={g.dossier}>
+            {/* Un seul dossier affiché : son bouton, juste au-dessus, le nomme déjà. */}
+            {g.dossier && dossier === null && <h3 className="dossier">{g.dossier}</h3>}
+            <ul className="projets">
+              {g.projets.map((p) => (
+                <Carte key={p.id} projet={p} />
+              ))}
+            </ul>
+          </Fragment>
+        ))}
         <a className="bouton" href="#/nouveau">
           Nouveau projet
         </a>
