@@ -6,7 +6,7 @@ import { useDrive } from '../drive/connexion'
 import { usePhoto } from '../stockage'
 import { useInstallation } from '../useInstallation'
 import { BoutonTheme } from './BoutonTheme'
-import { Filtres } from './Dossiers'
+import { BoutonRenommer, Filtres } from './Dossiers'
 import { EtatSauvegarde } from './PanneauDrive'
 
 /** Gardé en mémoire, pour retrouver la même liste en revenant d'un projet. */
@@ -72,6 +72,13 @@ export function Liste({ projets }: { projets: Projet[] }) {
             </ul>
           </Fragment>
         ))}
+        {dossier && (
+          <BoutonRenommer
+            dossier={dossier}
+            projets={projets}
+            fini={(nom) => changerFiltre({ ...actuel, dossier: nom })}
+          />
+        )}
         <a className="bouton" href="#/nouveau">
           Nouveau projet
         </a>

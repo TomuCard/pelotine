@@ -47,7 +47,6 @@ export function Filtres(props: {
   changer: (filtre: Filtre) => void
 }) {
   const { projets, filtre, changer } = props
-  const [renomme, setRenomme] = useState(false)
   const dossiers = listerDossiers(projets)
   const choix = [
     { nom: 'Tous', dossier: null },
@@ -76,20 +75,24 @@ export function Filtres(props: {
           ))}
         </div>
       )}
-      {filtre.dossier && (
-        <button type="button" className="lien" onClick={() => setRenomme(true)}>
-          Renommer ce dossier
-        </button>
-      )}
-      {renomme && filtre.dossier && (
-        <Renommer
-          dossier={filtre.dossier}
-          projets={projets}
-          fini={(dossier) => changer({ ...filtre, dossier })}
-          fermer={() => setRenomme(false)}
-        />
-      )}
     </div>
+  )
+}
+
+export function BoutonRenommer(props: {
+  dossier: string
+  projets: Projet[]
+  /** Reçoit le nouveau nom, ou null si le dossier est défait. */
+  fini: (dossier: string | null) => void
+}) {
+  const [ouvert, setOuvert] = useState(false)
+  return (
+    <>
+      <button type="button" className="lien" onClick={() => setOuvert(true)}>
+        Renommer ce dossier
+      </button>
+      {ouvert && <Renommer {...props} fermer={() => setOuvert(false)} />}
+    </>
   )
 }
 
