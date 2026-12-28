@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Projet } from '../compteurs'
+import type { CreationComplete } from '../creations'
 import { useSaisie } from '../saisie'
 import {
   ErreurSauvegarde,
@@ -8,16 +9,28 @@ import {
   lireSauvegarde,
   noterCopie,
   trier,
+  trierCreations,
   type ProjetComplet,
   type Tri,
+  type TriCreations,
 } from '../sauvegarde'
 import { trierStock, type TriStock } from '../stock'
-import { enregistrerArticles, importerProjets, lireStock, lireTout, useStockage } from '../stockage'
+import {
+  enregistrerArticles,
+  enregistrerCreations,
+  importerProjets,
+  lireCreations,
+  lireStock,
+  lireTout,
+  useStockage,
+} from '../stockage'
+import { telecharger } from '../utiliser'
 import { BoutonRetour } from './BoutonRetour'
 import { PanneauDrive } from './PanneauDrive'
 
 const compter = (n: number) => (n > 1 ? `${n} projets` : `${n} projet`)
 const compterArticles = (n: number) => (n > 1 ? `${n} articles du stock` : `${n} article du stock`)
+const compterCreations = (n: number) => (n > 1 ? `${n} patrons écrits` : `${n} patron écrit`)
 const taille = (octets: number) =>
   octets < 1_000_000
     ? `${Math.ceil(octets / 1000)} ko`
@@ -27,15 +40,17 @@ const taille = (octets: number) =>
 interface Choix {
   projets: Tri
   stock: TriStock
+  creations: TriCreations
 }
-const STOCK_VIDE: TriStock = { nouveaux: [], differents: [] }
+const VIDE = { nouveaux: [], differents: [] }
 
 export function Sauvegarde({ projets }: { projets: Projet[] }) {
   // Une mise à jour ne doit pas couper le choix d'un fichier.
   useSaisie()
   const [tri, setTri] = useState<Choix | null>(null)
-  const { stock } = useStockage()
+  const { stock, creations } = useStockage()
   const articles = stock.filter((a) => !a.supprime).length
+  const ecrits = creations.filter((c) => !c.supprime).length
   return (
     <>
       <nav>
@@ -45,9 +60,11 @@ export function Sauvegarde({ projets }: { projets: Projet[] }) {
         <h1>Sauvegarde</h1>
         <PanneauDrive
           projets={projets}
-          restaurer={(complets) => setTri({ projets: trier(complets, projets), stock: STOCK_VIDE })}
+          restaurer={(complets) => setTri({ projets: trier(complets, projets), stock: VIDE, creations: VIDE })}
         />
-        {projets.length + articles > 0 && <Copier nombre={projets.length} articles={articles} />}
+        {projets.length + articles + ecrits > 0 && (
+          <Copier nombre={projets.length} articles={articles} ecrits={ecrits} />
+        )}
         <Restaurer projets={projets} tri={tri} setTri={setTri} />
       </main>
     </>
@@ -62,7 +79,7 @@ function partageable(fichier: File) {
   return 'standalone' in navigator && navigator.canShare?.({ files: [fichier] })
 }
 
-function Copier({ nombre, articles }: { nombre: number; articles: number }) {
+function Copier({ nombre, articles, ecrits }: { nombre: number; articles: number; ecrits: number }) {
   const [pret, setPret] = useState<{ fichier: File; date: number } | 'erreur' | null>(null)
   const [derniere, setDerniere] = useState(lireDerniereCopie)
 
@@ -71,7 +88,7 @@ function Copier({ nombre, articles }: { nombre: number; articles: number }) {
     let abandonne = false
     async function preparer() {
       const date = Date.now()
-      const contenu = await exporter(await lireTout(), await lireStock(), date)
+      const contenu = await exporter(await lireTout(), await lireStock(), await lireCreations(), date)
       const nom = `pelotine-${new Date(date).toLocaleDateString('sv')}.zip`
       if (!abandonne) setPret({ fichier: new File([contenu], nom, { type: contenu.type }), date })
     }
@@ -91,12 +108,7 @@ function Copier({ nombre, articles }: { nombre: number; articles: number }) {
         return // Partage annulé : rien n'a été enregistré.
       }
     } else {
-      const url = URL.createObjectURL(fichier)
-      const lien = document.createElement('a')
-      lien.href = url
-      lien.download = fichier.name
-      lien.click()
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      telecharger(fichier)
     }
     noterCopie(date)
     setDerniere(date)
@@ -107,6 +119,7 @@ function Copier({ nombre, articles }: { nombre: number; articles: number }) {
       <h2>Copie dans un fichier</h2>
       <p>
         Un seul fichier contient {compter(nombre)}, avec les compteurs, les photos et les patrons
+        {ecrits > 0 && `, ainsi que ${compterCreations(ecrits)}`}
         {articles > 0 && ', et votre stock'}.
         Rangez-le ailleurs que sur cet appareil, par exemple dans votre Drive ou vos e-mails.
       </p>
@@ -139,7 +152,7 @@ function Restaurer(props: {
   setTri: (tri: Choix | null) => void
 }) {
   const { projets, tri, setTri } = props
-  const { stock } = useStockage()
+  const { stock, creations } = useStockage()
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -151,7 +164,11 @@ function Restaurer(props: {
     setOccupe(true)
     try {
       const contenu = await lireSauvegarde(fichier)
-      setTri({ projets: trier(contenu.projets, projets), stock: trierStock(contenu.stock, stock) })
+      setTri({
+        projets: trier(contenu.projets, projets),
+        stock: trierStock(contenu.stock, stock),
+        creations: trierCreations(contenu.creations, creations),
+      })
     } catch (e) {
       const texte =
         e instanceof ErreurSauvegarde ? e.message : "Ce fichier n'a pas pu être ouvert."
@@ -170,28 +187,31 @@ function Restaurer(props: {
       remplacer ? [...nouveaux, ...differents] : nouveaux
     const choisis = choisir(tri.projets)
     const articles = choisir(tri.stock)
+    const ecrits = choisir(tri.creations)
     setOccupe(true)
     const reussi =
       (choisis.length === 0 || (await importerProjets(choisis))) &&
-      (articles.length === 0 || (await enregistrerArticles(articles)))
+      (articles.length === 0 || (await enregistrerArticles(articles))) &&
+      (ecrits.length === 0 || (await enregistrerCreations(ecrits)))
     setOccupe(false)
     if (!reussi) return
     setTri(null)
     setMessage({
       texte:
-        choisis.length + articles.length === 0
+        choisis.length + articles.length + ecrits.length === 0
           ? "Rien n'a été changé."
           : `Restauré : ${[
               choisis.length > 0 && compter(choisis.length),
+              ecrits.length > 0 && compterCreations(ecrits.length),
               articles.length > 0 && compterArticles(articles.length),
             ]
               .filter(Boolean)
-              .join(' et ')}.`,
+              .join(', ')}.`,
       erreur: false,
     })
   }
 
-  const differents = tri ? tri.projets.differents.length + tri.stock.differents.length : 0
+  const differents = tri ? tri.projets.differents.length + tri.stock.differents.length + tri.creations.differents.length : 0
 
   return (
     <section>
@@ -216,6 +236,12 @@ function Restaurer(props: {
           <Noms titre="À ajouter" complets={tri.projets.nouveaux} />
           <Noms titre="Déjà à jour" complets={tri.projets.identiques} />
           <Noms titre="Différents sur cet appareil" complets={tri.projets.differents} />
+          {tri.creations.nouveaux.length > 0 && (
+            <p>Patrons écrits à ajouter : {nomsCreations(tri.creations.nouveaux)}</p>
+          )}
+          {tri.creations.differents.length > 0 && (
+            <p>Patrons écrits différents : {nomsCreations(tri.creations.differents)}</p>
+          )}
           {tri.stock.nouveaux.length > 0 && (
             <p>À ajouter au stock : {tri.stock.nouveaux.map((a) => a.nom).join(', ')}</p>
           )}
@@ -235,7 +261,7 @@ function Restaurer(props: {
               </label>
             </fieldset>
           )}
-          {tri.projets.nouveaux.length + tri.stock.nouveaux.length + differents > 0 ? (
+          {tri.projets.nouveaux.length + tri.stock.nouveaux.length + tri.creations.nouveaux.length + differents > 0 ? (
             <button className="bouton" disabled={occupe}>
               Restaurer
             </button>
@@ -247,6 +273,8 @@ function Restaurer(props: {
     </section>
   )
 }
+
+const nomsCreations = (liste: CreationComplete[]) => liste.map((c) => c.creation.nom).join(', ')
 
 function Noms({ titre, complets }: { titre: string; complets: ProjetComplet[] }) {
   if (complets.length === 0) return null

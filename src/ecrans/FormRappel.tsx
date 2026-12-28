@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { Projet, Rappel } from '../compteurs'
 import { useSaisie } from '../saisie'
 import { modifier } from '../stockage'
@@ -8,6 +8,8 @@ import { Dialogue } from './Dialogue'
 export function FormRappel(props: { projet: Projet; rappel?: Rappel; fermer: () => void }) {
   useSaisie()
   const { projet, rappel, fermer } = props
+  const [rang, setRang] = useState(String(rappel?.rang ?? projet.rang + 1))
+  const [intervalle, setIntervalle] = useState(String(rappel?.intervalle ?? ''))
 
   async function valider(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -17,6 +19,7 @@ export function FormRappel(props: { projet: Projet; rappel?: Rappel; fermer: () 
       texte: texte(f, 'texte') || 'Rappel',
       rang: nombre(f, 'rang') ?? 1,
       intervalle: nombre(f, 'intervalle'),
+      fin: intervalle === '' ? null : nombre(f, 'fin'),
     }
     const reussi = await modifier(projet.id, (p) => ({
       ...p,
@@ -56,7 +59,8 @@ export function FormRappel(props: { projet: Projet; rappel?: Rappel; fermer: () 
               min={1}
               max={99999}
               required
-              defaultValue={rappel?.rang ?? projet.rang + 1}
+              value={rang}
+              onChange={(e) => setRang(e.target.value)}
             />
           </label>
           <label>
@@ -67,10 +71,24 @@ export function FormRappel(props: { projet: Projet; rappel?: Rappel; fermer: () 
               inputMode="numeric"
               min={1}
               max={99999}
-              defaultValue={rappel?.intervalle ?? ''}
+              value={intervalle}
+              onChange={(e) => setIntervalle(e.target.value)}
             />
           </label>
         </div>
+        {intervalle !== '' && (
+          <label>
+            Jusqu'au rang <small>(facultatif)</small>
+            <input
+              name="fin"
+              type="number"
+              inputMode="numeric"
+              min={Number(rang) || 1}
+              max={99999}
+              defaultValue={rappel?.fin ?? ''}
+            />
+          </label>
+        )}
         <button className="bouton">Enregistrer</button>
         <div className="actions">
           <button type="button" className="lien" onClick={fermer}>

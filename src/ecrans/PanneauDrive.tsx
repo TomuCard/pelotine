@@ -30,8 +30,8 @@ export function EtatSauvegarde({ projets }: { projets: Projet[] }) {
   const drive = useDrive()
   const [ouverture] = useState(Date.now)
   useGooglePret(!drive.autorise)
-  const { stock } = useStockage()
-  const reste = resteASauvegarder({ projets, stock }, drive)
+  const { stock, creations } = useStockage()
+  const reste = resteASauvegarder({ projets, stock, creations }, drive)
   const ancienne = drive.derniere === null || ouverture - drive.derniere > UN_JOUR
   // Sans autorisation, l'appareil ignore ce qui a changé ailleurs.
   const aVerifier = !drive.occupe && !drive.autorise

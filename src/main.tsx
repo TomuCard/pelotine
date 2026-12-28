@@ -7,6 +7,7 @@ import { activerMisesAJour } from './miseAJour'
 import './style.css'
 import './patrons.css'
 import './outils.css'
+import './creations.css'
 import './statistiques.css'
 
 createRoot(document.getElementById('root')!).render(

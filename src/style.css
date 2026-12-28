@@ -286,6 +286,11 @@ main:last-child {
   color: var(--lien);
 }
 
+/* Un lien de même hauteur que les boutons voisins. */
+a.lien {
+  align-content: center;
+}
+
 .danger {
   color: var(--danger);
 }
@@ -616,7 +621,6 @@ textarea {
 .actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
   gap: 0 1rem;
 }

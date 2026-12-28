@@ -22,6 +22,7 @@ test('les projets des versions précédentes survivent à la mise à jour', asyn
   const deuxieme = {
     ...ancien,
     id: 'v2',
+    rappels: [{ id: 'r', texte: 'Motif', rang: 2, intervalle: 4 }],
     modifieLe: 5,
     chrono: { cumul: 9, depuis: null },
     patrons: [{ id: 'x', nom: 'P', type: 'pdf', pages: 2, surligneurs: [surligneur] }],
@@ -48,6 +49,7 @@ test('les projets des versions précédentes survivent à la mise à jour', asyn
     dossier: '',
     journal: {},
     laines: [],
+    rappels: [{ ...deuxieme.rappels[0], fin: null }],
     patrons: [{ ...PATRON_VIDE, ...deuxieme.patrons[0], surligneurs: [{ ...surligneur, quart: 0 }] }],
   })
 

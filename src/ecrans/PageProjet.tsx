@@ -36,7 +36,11 @@ type Fenetre =
   | { type: 'rappel'; rappel?: Rappel }
   | { type: 'laine'; laine?: Laine }
   | { type: 'patron'; patron?: Patron }
+  | { type: 'rappels' }
   | { type: 'suppression' }
+
+/** Au-delà, la liste est repliée : l'assistant peut en ajouter beaucoup. */
+const RAPPELS_VISIBLES = 6
 
 export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) => void }) {
   const { projet } = props
@@ -51,6 +55,26 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
   const ensuite = rappelsAuRang(projet.rappels, projet.rang + 1)
 
   const sansPrix = projet.laines.filter((l) => l.prix === null).length
+
+  const listeRappels = (
+    <ul className="rappels">
+      {projet.rappels.map((r) => (
+        <li key={r.id}>
+          <button type="button" onClick={() => setFenetre({ type: 'rappel', rappel: r })}>
+            <strong>{r.texte}</strong>
+            <span>
+              Rang {r.rang}
+              {r.intervalle !== null &&
+                (r.intervalle === 1
+                  ? ', puis à chaque rang'
+                  : `, puis tous les ${r.intervalle} rangs`)}
+              {r.intervalle !== null && r.fin !== null && `, jusqu'au rang ${r.fin}`}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
     <>
@@ -158,26 +182,28 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
           <button type="button" className="ajout" onClick={() => setFenetre({ type: 'compteur' })}>
             Ajouter un compteur
           </button>
+          <a className="ajout" href={`#/projet/${projet.id}/assistant`}>
+            Régler depuis un patron
+          </a>
         </section>
 
         <section>
           <h2>Rappels</h2>
-          <ul className="rappels">
-            {projet.rappels.map((r) => (
-              <li key={r.id}>
-                <button type="button" onClick={() => setFenetre({ type: 'rappel', rappel: r })}>
-                  <strong>{r.texte}</strong>
-                  <span>
-                    Rang {r.rang}
-                    {r.intervalle !== null &&
-                      (r.intervalle === 1
-                        ? ', puis à chaque rang'
-                        : `, puis tous les ${r.intervalle} rangs`)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {projet.rappels.length > RAPPELS_VISIBLES ? (
+            <details>
+              <summary>Voir les {projet.rappels.length} rappels</summary>
+              {listeRappels}
+              <button
+                type="button"
+                className="lien danger"
+                onClick={() => setFenetre({ type: 'rappels' })}
+              >
+                Supprimer tous les rappels
+              </button>
+            </details>
+          ) : (
+            listeRappels
+          )}
           <button type="button" className="ajout" onClick={() => setFenetre({ type: 'rappel' })}>
             Ajouter un rappel
           </button>
@@ -311,6 +337,23 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
       )}
       {fenetre?.type === 'patron' && (
         <FormPatron projet={projet} patron={fenetre.patron} fermer={fermer} />
+      )}
+      {fenetre?.type === 'rappels' && (
+        <Dialogue titre="Supprimer tous les rappels ?" fermer={fermer}>
+          <p>Les {projet.rappels.length} rappels de ce projet seront supprimés.</p>
+          <button
+            type="button"
+            className="bouton rouge"
+            onClick={async () => {
+              if (await modifier(projet.id, (p) => ({ ...p, rappels: [] }))) fermer()
+            }}
+          >
+            Supprimer
+          </button>
+          <button type="button" className="lien" onClick={fermer}>
+            Garder les rappels
+          </button>
+        </Dialogue>
       )}
       {fenetre?.type === 'suppression' && (
         <Dialogue titre={`Supprimer « ${projet.nom} » ?`} fermer={fermer}>
