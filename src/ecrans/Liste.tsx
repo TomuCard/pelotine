@@ -3,6 +3,7 @@ import type { Projet } from '../compteurs'
 import { copieEnRetard, lireDerniereCopie } from '../sauvegarde'
 import { filtrer, grouper, type Filtre } from '../dossiers'
 import { useDrive } from '../drive/connexion'
+import { resumer } from '../parties'
 import { usePhoto, useStockage } from '../stockage'
 import { useInstallation } from '../useInstallation'
 import { BoutonTheme } from './BoutonTheme'
@@ -130,7 +131,7 @@ function Carte({ projet }: { projet: Projet }) {
         <span className="carte-texte">
           <strong>{projet.nom}</strong>
           <span>
-            Rang {projet.rang}
+            {resumer(projet)}
             {projet.chrono.depuis !== null && ' · chronomètre en marche'}
           </span>
         </span>

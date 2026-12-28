@@ -78,6 +78,36 @@ test('un rappel s’affiche au bon rang', async () => {
   await screen.findByText('Changer de couleur', { selector: '.rappel' })
 })
 
+test('deux parties comptent chacune leurs rangs et leurs pièces', async () => {
+  const projet = nouveauProjet({ nom: 'Plaid', fil: '', outil: '', notes: '' })
+  await enregistrer(projet)
+  window.location.hash = `#/projet/${projet.id}`
+  render(<App />)
+  const ajouter = async (nom: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter une partie' }))
+    fireEvent.change(screen.getByLabelText('Nom'), { target: { value: nom } })
+    fireEvent.change(screen.getByLabelText(/^Pièces/), { target: { value: '3' } })
+    fireEvent.change(screen.getByLabelText(/^Rangs par pièce/), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter la partie' }))
+    await screen.findByRole('button', { name: `${nom}, pièce 1 sur 3, régler` })
+  }
+  await ajouter('Beige')
+  await ajouter('Bleu')
+  fireEvent.click(screen.getByRole('button', { name: 'Beige, pièce 1 sur 3' }))
+  await screen.findByRole('button', { name: 'Beige, pièce 1 sur 3, régler' })
+
+  const plus = screen.getByRole('button', { name: 'Rang suivant' }) as HTMLButtonElement
+  fireEvent.click(plus)
+  fireEvent.click(plus)
+  await screen.findByText('Pièce 1 sur 3 terminée')
+  fireEvent.click(plus)
+  await screen.findByRole('button', { name: 'Beige, pièce 2 sur 3, régler' })
+  for (let i = 0; i < 5; i++) fireEvent.click(plus)
+  fireEvent.click(await screen.findByRole('button', { name: 'Continuer avec Bleu' }))
+  await screen.findByRole('button', { name: 'Rang 0, corriger' })
+  await screen.findByRole('button', { name: 'Beige, pièce 3 sur 3, terminée' })
+})
+
 test('un échec d’enregistrement est signalé', async () => {
   render(<App />)
   await act(async () => {
@@ -93,7 +123,7 @@ test('un projet se crée en choisissant crochet ou aiguilles', async () => {
   fireEvent.click(screen.getByRole('radio', { name: 'Aiguilles' }))
   fireEvent.change(screen.getByLabelText(/^Taille/), { target: { value: '4 mm' } })
   fireEvent.click(screen.getByRole('button', { name: 'Créer le projet' }))
-  await screen.findByText('Aiguilles 4 mm')
+  await screen.findByText('Aiguilles 4 mm', { selector: 'dd' })
 })
 
 test('les pelotes et leur prix donnent le coût du projet', async () => {

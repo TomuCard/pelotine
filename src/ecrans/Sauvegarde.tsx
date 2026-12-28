@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Projet } from '../compteurs'
 import type { CreationComplete } from '../creations'
+import { resumer } from '../parties'
 import { useSaisie } from '../saisie'
 import {
   ErreurSauvegarde,
@@ -284,7 +285,7 @@ function Noms({ titre, complets }: { titre: string; complets: ProjetComplet[] })
       <ul>
         {complets.map(({ projet }) => (
           <li key={projet.id}>
-            {projet.nom}, rang {projet.rang}
+            {projet.nom}, {resumer(projet).toLowerCase()}
           </li>
         ))}
       </ul>

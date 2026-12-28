@@ -1,0 +1,281 @@
+/* --- Page d'un projet --- */
+
+.page-projet {
+  --pilule: #dfe9e5;
+  --chiffres: 'Fraunces Variable', Georgia, serif;
+}
+
+:root[data-theme='sombre'] .page-projet {
+  --pilule: #1c2725;
+}
+
+.page-projet nav {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.page-projet nav .retour,
+.page-projet nav .theme {
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pilule);
+}
+
+.page-projet h1 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--chiffres);
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.page-projet h1 a {
+  display: grid;
+  padding: 0.3rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.page-projet h1 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-projet h1 span::after {
+  color: var(--doux);
+  content: ' ›';
+}
+
+.page-projet h1 small {
+  overflow: hidden;
+  font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-size: 0.85rem;
+  color: var(--doux);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tout ce qui sert à compter tient dans le premier écran ; la suite dépasse un peu. */
+.comptage {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: calc(100dvh - 8.5rem - env(safe-area-inset-top));
+  padding-top: 0.75rem;
+}
+
+.comptage svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.onglets {
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0.25rem;
+  border-radius: 1.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--pilule);
+}
+
+.onglets button,
+.commandes button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 1.5rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.onglets [aria-current] {
+  color: var(--fond);
+  background: var(--encre);
+}
+
+.onglets .ajouter {
+  font-weight: 400;
+  color: var(--doux);
+}
+
+.onglets button:focus-visible {
+  outline-offset: -3px;
+}
+
+.commandes {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.commandes button {
+  background: var(--pilule);
+}
+
+.comptage .rang {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  margin: 1rem 0;
+}
+
+.intitule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--doux);
+}
+
+.comptage .valeur strong {
+  font-family: var(--chiffres);
+  font-size: clamp(5rem, min(34vw, 22dvh), 10rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.objectif {
+  margin-top: 0.4rem;
+  font-family: var(--chiffres);
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--doux);
+}
+
+.dernier {
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--doux);
+}
+
+.comptage .ensuite {
+  text-align: center;
+}
+
+.grande-touche {
+  display: grid;
+  flex: none;
+  place-content: center;
+  height: max(9rem, 32dvh);
+  border-radius: 2rem;
+  color: #2b0713;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='22'%3E%3Cpath d='M3 3q8 5 10 15q2-10 10-15' fill='none' stroke='%232b0713' stroke-opacity='.13' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")
+    center var(--laine);
+}
+
+.grande-touche strong {
+  font-family: var(--chiffres);
+  font-size: 4rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.grande-touche:active:not(:disabled) {
+  filter: brightness(0.88);
+  transform: scale(0.985);
+}
+
+.fin {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--rose);
+}
+
+.fin > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fin > div > strong {
+  font-family: var(--chiffres);
+  font-size: 1.15rem;
+}
+
+.fin .lien {
+  display: block;
+}
+
+.fin .coche {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  color: #2b0713;
+  background: var(--laine);
+}
+
+.fin .fermer {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.35rem -0.5rem 0 0;
+}
+
+/* --- Réglages d'une partie --- */
+
+.pas {
+  display: grid;
+  grid-template-columns: 3rem 1fr 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.pas input {
+  margin: 0;
+  text-align: center;
+}
+
+.pas button {
+  height: 3rem;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  background: var(--trait);
+}
+
+.bloc {
+  margin: 1rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--trait);
+}
+
+.bloc p {
+  margin-bottom: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grande-touche:active:not(:disabled) {
+    transform: none;
+  }
+}

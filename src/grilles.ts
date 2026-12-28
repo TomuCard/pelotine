@@ -1,5 +1,6 @@
 /** Suivi d'une grille, rang par rang et maille par maille : fonctions pures. */
 import { fixerRang, type Projet } from './compteurs'
+import { rangSuivant } from './parties'
 import type { Quart, Rect } from './geometrie'
 
 export const COINS = {
@@ -126,7 +127,8 @@ export function avancer(projet: Projet, patron: string, id: string, pas: 1 | -1)
     maille = 1
   }
   const suite = changerGrille(projet, patron, id, (x) => ({ ...x, rang, maille }))
-  return g.debut === null || rang === depart ? suite : fixerRang(suite, projet.rang + rang - depart)
+  if (g.debut === null || rang === depart) return suite
+  return rang > depart ? rangSuivant(suite) : fixerRang(suite, projet.rang + rang - depart)
 }
 
 /** Change le rang d'une grille qui avance toute seule. */

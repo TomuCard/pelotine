@@ -386,19 +386,6 @@ summary {
   overflow-wrap: anywhere;
 }
 
-.touches {
-  display: grid;
-  grid-template-columns: 1fr 3fr;
-  gap: 0.6rem;
-  margin: 1rem 0 0.25rem;
-}
-
-.touches button {
-  height: 6rem;
-  border-radius: 1.25rem;
-  font-size: 2.5rem;
-}
-
 .plus {
   color: #fff;
   background: var(--sapin);

@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { ENCRES, type Annotation, type Encre } from './annotations'
 import type { Chrono } from './chrono'
-import { basculerChrono, type Compteur, type Projet, type Rappel } from './compteurs'
+import { basculerChrono, type Compteur, type Partie, type Projet, type Rappel, type Suivi } from './compteurs'
 import type { Assemblage, Feuille } from './feuilles'
 import { quart, type Point, type Rect } from './geometrie'
 import { CASES_MAX, COINS, type Coin, type Grille } from './grilles'
@@ -43,11 +43,15 @@ export interface ProjetComplet {
  *       leur texte dans le Drive reste en version 3, que l'app d'avant sait lire.
  *   5 : patrons écrits dans l'app, dans leurs propres fichiers, et dernier rang d'un
  *       rappel. Un projet sans rappel de ce genre reste en version 3 dans le Drive.
+ *   6 : parties et pièces, seulement pour les projets qui en ont.
  */
-const VERSION = 5
+const VERSION = 6
+const VERSION_CREATION = 5
 const VERSION_STOCK = 4
-const versionProjets = (projets: Projet[]) =>
-  projets.some((p) => p.rappels.some((r) => r.fin !== null)) ? 5 : 3
+function versionProjets(projets: Projet[]) {
+  if (projets.some((p) => p.parties.length > 0)) return 6
+  return projets.some((p) => p.rappels.some((r) => r.fin !== null)) ? 5 : 3
+}
 const SOMMAIRE = 'pelotine.json'
 const cheminPhoto = (projet: Projet) => `photos/${projet.id}.jpg`
 const cheminImage = (image: string) => `images/${image}.jpg`
@@ -174,7 +178,7 @@ export const sansImagesPerdues = ({ creation, images }: CreationComplete): Creat
 
 /** Chaque création a son propre fichier dans le Drive, que l'app d'avant laisse tranquille. */
 export const ecrireCreation = (creation: Creation) =>
-  JSON.stringify({ format: 'pelotine', version: VERSION, creation })
+  JSON.stringify({ format: 'pelotine', version: VERSION_CREATION, creation })
 
 export function lireTexteCreation(texte: string): Creation {
   const sommaire = objet(JSON.parse(texte))
@@ -427,6 +431,39 @@ function lireChrono(o: Objet): Chrono {
   return { cumul: Math.max(0, reel(o.cumul)), depuis: ouNul(o.depuis, reel) }
 }
 
+const lireSuivi = (o: Objet): Suivi => ({
+  rang: entier(o.rang),
+  compteurs: liste(o.compteurs, lireCompteur),
+  rappels: liste(o.rappels, lireRappel),
+  historique: liste(o.historique, (h) => ({
+    rang: entier(h.rang),
+    valeurs: Object.fromEntries(
+      Object.entries(objet(h.valeurs)).map(([id, v]) => [id, entier(v)]),
+    ),
+    ...(h.le !== undefined && { le: reel(h.le) }),
+    ...(h.piece !== undefined && { piece: entier(h.piece, 1), faits: entier(h.faits) }),
+  })),
+})
+
+function lireParties(v: unknown): Partie[] {
+  const parties = listeFacultative(v, (o): Partie => {
+    const pieces = entier(o.pieces, 1)
+    return {
+      id: identifiant(o.id),
+      nom: chaine(o.nom),
+      pieces,
+      piece: Math.min(pieces, entier(o.piece, 1)),
+      rangsParPiece: ouNul(o.rangsParPiece, (n) => entier(n, 1)),
+      faits: entier(o.faits),
+      suivi: ouNul(o.suivi, (s) => lireSuivi(objet(s))),
+    }
+  })
+  if (parties.length > 0 && parties.filter((x) => x.suivi === null).length !== 1) {
+    throw new Error('Une seule partie ouverte attendue')
+  }
+  return parties
+}
+
 function lireProjet(o: Objet): Projet {
   return {
     id: identifiant(o.id),
@@ -439,19 +476,12 @@ function lireProjet(o: Objet): Projet {
     creeLe: reel(o.creeLe),
     modifieLe: reel(o.modifieLe),
     photoLe: ouNul(o.photoLe, reel),
-    rang: entier(o.rang),
-    compteurs: liste(o.compteurs, lireCompteur),
-    rappels: liste(o.rappels, lireRappel),
+    ...lireSuivi(o),
+    parties: lireParties(o.parties),
     laines: listeFacultative(o.laines, lireLaine),
     chrono: lireChrono(objet(o.chrono)),
     patrons: liste(o.patrons, lirePatron),
     journal: facultatif(o.journal, {}, lireJournal),
-    historique: liste(o.historique, (h) => ({
-      rang: entier(h.rang),
-      valeurs: Object.fromEntries(
-        Object.entries(objet(h.valeurs)).map(([id, v]) => [id, entier(v)]),
-      ),
-    })),
   }
 }
 
