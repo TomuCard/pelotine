@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Projet } from './compteurs'
 import { Aide } from './ecrans/Aide'
+import { Bienvenue } from './ecrans/Bienvenue'
 import { FormProjet } from './ecrans/FormProjet'
 import { Liste } from './ecrans/Liste'
 import { Outils } from './ecrans/Outils'
 import { PageProjet } from './ecrans/PageProjet'
 import { Sauvegarde } from './ecrans/Sauvegarde'
 import { Statistiques } from './ecrans/Statistiques'
+import { useDrive } from './drive/connexion'
 import { remplacerPar, useRoute } from './route'
 import { supprimer, useStockage } from './stockage'
 
@@ -69,13 +71,19 @@ function Ecran(props: {
   supprimer: (projet: Projet) => void
 }) {
   const [page, id, action, idPatron, retouche] = props.route
+  const { stock } = useStockage()
+  const drive = useDrive()
   if (page === 'aide') return <Aide />
   if (page === 'sauvegarde') return <Sauvegarde projets={props.projets} />
   if (page === 'statistiques') return <Statistiques projets={props.projets} />
   if (page === 'outils') return <Outils outil={id} />
   if (page === 'nouveau') return <FormProjet projets={props.projets} />
   const projet = page === 'projet' && props.projets.find((p) => p.id === id)
-  if (!projet) return <Liste projets={props.projets} />
+  if (!projet) {
+    const accueil = <Liste projets={props.projets} />
+    const nouveau = props.projets.length + stock.length === 0 && !drive.active
+    return nouveau ? <Bienvenue>{accueil}</Bienvenue> : accueil
+  }
   if (action === 'modifier') return <FormProjet key={projet.id} projet={projet} projets={props.projets} />
   const patron = action === 'patron' && projet.patrons.find((p) => p.id === idPatron)
   if (patron) {

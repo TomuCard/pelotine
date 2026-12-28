@@ -56,6 +56,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 - [x] La faire fonctionner hors ligne
 - [x] Installer les mises à jour automatiquement, sans interrompre un rang en cours
 - [x] Écrire une courte aide d'installation pour Android et iPhone
+- [x] Guider un nouveau visiteur sur téléphone : installation, puis connexion Google
 
 **Google**
 - [x] Créer un projet Google Cloud et activer l'API Drive

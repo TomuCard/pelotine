@@ -7,6 +7,8 @@ import { enregistrer, lireEtat, modifier } from './stockage'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
+  localStorage.removeItem('pelotine.bienvenue')
   window.location.hash = ''
 })
 
@@ -20,6 +22,32 @@ test("l'aide propose un bouton quand le navigateur sait installer l'app", async 
   act(() => void window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt })))
   fireEvent.click(screen.getByRole('button', { name: "Installer l'app" }))
   expect(prompt).toHaveBeenCalledTimes(1)
+})
+
+const surTelephone = () =>
+  vi
+    .spyOn(navigator, 'userAgent', 'get')
+    .mockReturnValue('Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0')
+
+test('un nouveau visiteur sur téléphone est guidé, et peut tout passer', async () => {
+  surTelephone()
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Continuer sans installer' }))
+  await screen.findByRole('button', { name: 'Se connecter avec Google' })
+  fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }))
+  await screen.findByRole('link', { name: 'Nouveau projet' })
+
+  cleanup()
+  render(<App />)
+  await screen.findByRole('link', { name: 'Nouveau projet' })
+})
+
+test('sur téléphone, un projet existant passe avant le guide', async () => {
+  surTelephone()
+  await enregistrer(nouveauProjet({ nom: 'Snood', fil: '', outil: '', notes: '' }))
+  render(<App />)
+  await screen.findByText('Snood')
+  expect(screen.queryByText('Continuer sans installer')).toBeNull()
 })
 
 test('des appuis rapides comptent tous, puis s’annulent un par un', async () => {
