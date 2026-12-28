@@ -1,9 +1,10 @@
 import { strToU8, zipSync } from 'fflate'
 import { expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from './compteurs'
+import { grilleVide, nouvelleCreation, type CreationComplete } from './creations'
 import { PATRON_VIDE } from './patrons'
 import type { Article } from './stock'
-import { copieEnRetard, ecrireTexte, exporter, lireSauvegarde, lireTexte, trier } from './sauvegarde'
+import { copieEnRetard, ecrireCreation, ecrireStock, ecrireTexte, exporter, lireSauvegarde, lireTexte, lireTexteCreation, trier } from './sauvegarde'
 
 const projet = (plus: Partial<Projet> = {}): Projet => ({
   ...fixerRang(nouveauProjet({ nom: 'Gilet « été »', fil: 'Lin', outil: '3', notes: 'a\nb' }), 7),
@@ -18,7 +19,7 @@ test('tout ce qui est exporté revient à l’identique', async () => {
     photoLe: 5,
     dossier: 'Cadeaux',
     journal: { '2026-12-28': { rangs: 3, temps: 1000 } },
-    rappels: [{ id: 'r', texte: 'Couleur', rang: 3, intervalle: null }],
+    rappels: [{ id: 'r', texte: 'Couleur', rang: 3, intervalle: null, fin: null }, { id: 'q', texte: 'Motif', rang: 4, intervalle: 2, fin: 9 }],
     laines: [
       { id: 'm', nom: 'Lin', pelotes: 2.5, prix: 495 },
       { id: 'n', nom: 'Coton', pelotes: 1, prix: null },
@@ -54,15 +55,26 @@ test('tout ce qui est exporté revient à l’identique', async () => {
     { id: 'x', genre: 'fil', nom: 'Lin', quantite: 2.5, prix: 495, note: 'Bain 3', modifieLe: 9, supprime: false },
     { id: 'y', genre: 'materiel', nom: 'Crochet', quantite: 1, prix: null, note: '', modifieLe: 8, supprime: true },
   ]
+  const ecrit: CreationComplete = {
+    creation: nouvelleCreation('Ours', [
+      { id: '1', type: 'titre', texte: 'Tête' },
+      { id: '2', type: 'image', image: 'i1', legende: 'Vue' },
+      { id: '3', type: 'video', adresse: 'https://exemple.fr/v', legende: '' },
+      { id: '4', type: 'grille', legende: 'Cœur', ...grilleVide(3, 2, 0.8) },
+    ]),
+    images: { i1: new Blob(['image']) },
+  }
   const fichier = await exporter([
     {
       projet: p,
       photo: new Blob(['photo']),
       patrons: { a: [new Blob(['pdf'])], b: [new Blob(['1']), new Blob(['2'])] },
     },
-  ], articles)
-  const { projets: [lu], stock } = await lireSauvegarde(fichier)
+  ], articles, [ecrit])
+  const { projets: [lu], stock, creations } = await lireSauvegarde(fichier)
   expect(stock).toEqual(articles)
+  expect(creations[0].creation).toEqual(ecrit.creation)
+  expect(await texte(creations[0].images.i1)).toBe('image')
   expect(lu.projet).toEqual(p)
   expect(await texte(lu.photo!)).toBe('photo')
   expect(await Promise.all(lu.patrons.a.map(texte))).toEqual(['pdf'])
@@ -90,11 +102,31 @@ test('une sauvegarde de la version 2 se lit toujours', () => {
 
 test('le texte des projets reste lisible par une app sans stock', () => {
   expect(JSON.parse(ecrireTexte([])).version).toBe(3)
+  expect(JSON.parse(ecrireStock([])).version).toBe(4)
+  // Seul un rappel avec un dernier rang demande une app à jour.
+  const rappel = { id: 'r', texte: 'Motif', rang: 1, intervalle: 4 }
+  expect(JSON.parse(ecrireTexte([projet({ rappels: [{ ...rappel, fin: null }] })])).version).toBe(3)
+  expect(JSON.parse(ecrireTexte([projet({ rappels: [{ ...rappel, fin: 8 }] })])).version).toBe(5)
+})
+
+test('un patron écrit abîmé ou piégé est refusé', () => {
+  const ecrit = (bloc: object) =>
+    ecrireCreation(nouvelleCreation('X', [{ id: 'b', legende: '', ...bloc } as never]))
+  const grille = { type: 'grille', ...grilleVide(2, 2, 1) }
+  expect(lireTexteCreation(ecrit(grille)).blocs).toHaveLength(1)
+  for (const mauvais of [
+    { ...grille, lignes: ['00', '0'] },
+    { ...grille, lignes: ['00', '09'] },
+    { ...grille, palette: [{ couleur: 'red;x', nom: '' }] },
+    { type: 'video', adresse: 'javascript:alert(1)' },
+  ]) {
+    expect(() => lireTexteCreation(ecrit(mauvais))).toThrow()
+  }
 })
 
 test('un chronomètre en marche est figé à l’heure de l’export', async () => {
   const p = projet({ chrono: { cumul: 1000, depuis: 5000 } })
-  const { projets: [lu], stock } = await lireSauvegarde(await exporter([{ projet: p, patrons: {} }], [], 8000))
+  const { projets: [lu], stock } = await lireSauvegarde(await exporter([{ projet: p, patrons: {} }], [], [], 8000))
   expect(stock).toEqual([])
   expect(lu.projet.chrono).toEqual({ cumul: 4000, depuis: null })
 })

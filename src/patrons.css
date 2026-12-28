@@ -56,6 +56,18 @@
   vector-effect: non-scaling-stroke;
 }
 
+.reperes path {
+  fill: none;
+  stroke: #16302c;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.reperes .halo {
+  stroke: #ffe14d;
+  stroke-width: 3px;
+}
+
 /* Le patron est toujours sur fond blanc, quel que soit le thème. */
 .texte-pose {
   position: absolute;

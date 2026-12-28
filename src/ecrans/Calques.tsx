@@ -38,23 +38,33 @@ export function CalqueGrille(props: {
         ...Array.from({ length: g.rangs }, (_, i) => ({ x, y: y + (i * h) / g.rangs, l, h: h / g.rangs })),
       ]
     : []
+  // Sur une grille en couleurs, la teinte du rang se voit mal : un contour le montre toujours.
+  const contour = tracer((z.maille ? [...z.rang, z.maille] : z.rang).map(voir), rapport)
   return (
-    <svg
-      className="calque grille"
-      viewBox={`0 0 1 ${rapport}`}
-      role="img"
-      aria-label={`Grille, rang ${Math.min(rang, nombreRangs(g))}, maille ${maille}`}
-    >
-      {props.quadrillage ? (
-        <path className="cases" d={tracer(cases.map(voir), rapport)} />
-      ) : (
-        <>
-          <path className="faites" d={tracer(z.faites.map(voir), rapport)} />
-          <path className="rang-en-cours" d={tracer(z.rang.map(voir), rapport)} />
-          {z.maille && <path className="maille-en-cours" d={tracer([voir(z.maille)], rapport)} />}
-        </>
+    <>
+      <svg
+        className="calque grille"
+        viewBox={`0 0 1 ${rapport}`}
+        role="img"
+        aria-label={`Grille, rang ${Math.min(rang, nombreRangs(g))}, maille ${maille}`}
+      >
+        {props.quadrillage ? (
+          <path className="cases" d={tracer(cases.map(voir), rapport)} />
+        ) : (
+          <>
+            <path className="faites" d={tracer(z.faites.map(voir), rapport)} />
+            <path className="rang-en-cours" d={tracer(z.rang.map(voir), rapport)} />
+            {z.maille && <path className="maille-en-cours" d={tracer([voir(z.maille)], rapport)} />}
+          </>
+        )}
+      </svg>
+      {!props.quadrillage && (
+        <svg className="calque reperes" viewBox={`0 0 1 ${rapport}`} aria-hidden="true">
+          <path className="halo" d={contour} />
+          <path d={contour} />
+        </svg>
       )}
-    </svg>
+    </>
   )
 }
 

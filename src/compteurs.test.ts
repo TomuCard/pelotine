@@ -48,8 +48,8 @@ test('un compteur lié respecte sa plage de rangs', () => {
 })
 
 test('les rappels tombent au bon rang', () => {
-  const unique = { id: 'a', texte: 'Changer de couleur', rang: 5, intervalle: null }
-  const repete = { id: 'b', texte: 'Augmenter', rang: 4, intervalle: 6 }
+  const unique = { id: 'a', texte: 'Changer de couleur', rang: 5, intervalle: null, fin: null }
+  const repete = { id: 'b', texte: 'Augmenter', rang: 4, intervalle: 6, fin: null }
   const a = (rang: number) => rappelsAuRang([unique, repete], rang).map((r) => r.id)
   expect([3, 4, 5, 10, 11, 16].map(a)).toEqual([[], ['b'], ['a'], ['b'], [], ['b']])
 })

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { fixerRang, nouveauProjet, type Projet } from '../compteurs'
+import { nouvelleCreation, type Creation, type CreationComplete } from '../creations'
 import { PATRON_VIDE } from '../patrons'
 import type { ProjetComplet } from '../sauvegarde'
 import { empreinte, fusionner, type Article } from '../stock'
@@ -42,6 +43,24 @@ class FauxTelephone implements Appareil {
   envoye = ''
   fusionnerStock = async (recus: Article[]) => (this.stock = fusionner(this.stock, recus))
   noterStock = (e: string) => void (this.envoye = e)
+  creations = new Map<string, CreationComplete>()
+  basesCreations: Record<string, string> = {}
+  lireCreations = async () => [...this.creations.values()]
+  appliquerCreation: Appareil['appliquerCreation'] = async (c, attendu) => {
+    if ((this.creations.get(c.creation.id)?.creation.modifieLe ?? null) !== attendu) return false
+    this.creations.set(c.creation.id, c)
+    return true
+  }
+  lireBasesCreations = () => ({ ...this.basesCreations })
+  noterBaseCreation = (id: string, v: string) => void (this.basesCreations[id] = v)
+  ecrire(c: CreationComplete) {
+    this.creations.set(c.creation.id, { ...c, creation: { ...c.creation, modifieLe: ++horloge } })
+  }
+  changer(id: string, suite: Partial<Creation>) {
+    const c = this.creations.get(id)!
+    this.ecrire({ ...c, creation: { ...c.creation, ...suite } })
+  }
+  noms = () => [...this.creations.values()].filter((c) => !c.creation.supprime).map((c) => c.creation.nom).sort()
   supprimes: string[] = []
   lireSuppressions = () => this.supprimes
   supprimer(id: string) {
@@ -229,4 +248,78 @@ test('un téléphone vidé retrouve son stock', async () => {
   a = new FauxTelephone()
   await synchro(a)
   expect(quantites(a)).toEqual({ coton: 5 })
+})
+
+const ours = (): CreationComplete => ({
+  creation: nouvelleCreation('Ours', [{ id: 'b', type: 'image', image: 'img', legende: '' }]),
+  images: { img: new Blob(['jpeg']) },
+})
+
+test('un patron écrit arrive avec ses images, puis suit les changements sans les renvoyer', async () => {
+  const c = ours()
+  const { id } = c.creation
+  a.ecrire(c)
+  await synchro(a)
+  await synchro(b)
+  expect(b.creations.get(id)!.creation).toEqual(a.creations.get(id)!.creation)
+  expect(await b.creations.get(id)!.images.img.text()).toBe('jpeg')
+  drive.envois = 0
+  await synchro(a)
+  await synchro(b)
+  expect(drive.envois).toBe(0)
+  b.changer(id, { nom: 'Ourson' })
+  await synchro(b)
+  expect(drive.envois).toBe(1)
+  await synchro(a)
+  expect(a.noms()).toEqual(['Ourson'])
+})
+
+test('un patron écrit changé des deux côtés est gardé en double', async () => {
+  const c = ours()
+  const { id } = c.creation
+  a.ecrire(c)
+  await synchro(a)
+  await synchro(b)
+  a.changer(id, { nom: 'Ours A' })
+  b.changer(id, { nom: 'Ours B' })
+  await synchro(a)
+  expect((await synchro(b)).conflits).toEqual(['Ours B'])
+  await synchro(a)
+  expect(a.noms()).toEqual(['Ours A (autre appareil)', 'Ours B'])
+  expect(b.noms()).toEqual(a.noms())
+  const copie = [...a.creations.values()].find((x) => x.creation.id !== id)!
+  expect(await Object.values(copie.images)[0].text()).toBe('jpeg')
+  for (const t of [a, b]) expect((await synchro(t)).conflits).toEqual([])
+})
+
+test('supprimer un patron écrit se propage, sauf s’il a changé ailleurs', async () => {
+  const c = ours()
+  const { id } = c.creation
+  a.ecrire(c)
+  await synchro(a)
+  await synchro(b)
+  a.changer(id, { supprime: true, blocs: [] })
+  b.changer(id, { nom: 'Ours fini' })
+  for (const t of [a, b, a]) await synchro(t)
+  expect([a.noms(), b.noms()]).toEqual([['Ours fini'], ['Ours fini']])
+  // Dans l'autre ordre : le changement arrive avant la suppression.
+  a.changer(id, { nom: 'Ours final' })
+  b.changer(id, { supprime: true, blocs: [] })
+  for (const t of [a, b, a]) await synchro(t)
+  expect([a.noms(), b.noms()]).toEqual([['Ours final'], ['Ours final']])
+
+  a.changer(id, { supprime: true, blocs: [] })
+  for (const t of [a, b]) await synchro(t)
+  expect(b.noms()).toEqual([])
+  // Son image ne sert plus : elle est retirée du Drive avec l'archive suivante.
+  await synchro(a, 2)
+  expect(drive.noms('image-')).toEqual([])
+})
+
+test('un téléphone vidé retrouve ses patrons écrits, même si les repères sont restés', async () => {
+  a.ecrire(ours())
+  await synchro(a)
+  a.creations.clear()
+  await synchro(a)
+  expect(a.noms()).toEqual(['Ours'])
 })

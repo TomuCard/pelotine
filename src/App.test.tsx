@@ -39,7 +39,7 @@ test('un rappel s’affiche au bon rang', async () => {
   const projet = nouveauProjet({ nom: 'Gilet', fil: '', outil: '', notes: '' })
   await enregistrer({
     ...projet,
-    rappels: [{ id: 'r', texte: 'Changer de couleur', rang: 2, intervalle: null }],
+    rappels: [{ id: 'r', texte: 'Changer de couleur', rang: 2, intervalle: null, fin: null }],
   })
   window.location.hash = `#/projet/${projet.id}`
   render(<App />)

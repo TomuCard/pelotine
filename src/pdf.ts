@@ -32,3 +32,18 @@ export async function ouvrirPdf(fichier: Blob): Promise<DocumentPdf> {
 }
 
 export const protegeParMotDePasse = (erreur: unknown) => erreur instanceof PasswordException
+
+/** Texte de toutes les pages, ligne par ligne. Vide si les pages sont des images. */
+export async function lireTextePdf(fichier: Blob): Promise<string> {
+  const { pdf, fermer } = await ouvrirPdf(fichier)
+  try {
+    const pages: string[] = []
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const { items } = await (await pdf.getPage(i)).getTextContent()
+      pages.push(items.map((x) => ('str' in x ? x.str + (x.hasEOL ? '\n' : '') : '')).join(''))
+    }
+    return pages.join('\n').trim()
+  } finally {
+    fermer()
+  }
+}

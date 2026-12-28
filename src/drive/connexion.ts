@@ -3,7 +3,16 @@ import type { Projet } from '../compteurs'
 import { ErreurSauvegarde } from '../sauvegarde'
 import { occuper } from '../saisie'
 import { empreinte, type Article } from '../stock'
-import { appliquerDistant, fusionnerStock, lireEtat, lireTout, surChangement } from '../stockage'
+import {
+  appliquerCreation,
+  appliquerDistant,
+  fusionnerStock,
+  lireCreations,
+  lireEtat,
+  lireTout,
+  surChangement,
+} from '../stockage'
+import type { Creation } from '../creations'
 import { lireSuppressions } from '../suppressions'
 import { Drive, ErreurDrive, type CodeErreur } from './api'
 import { demanderJeton, ErreurFenetre, revoquer, type Jeton } from './google'
@@ -15,6 +24,7 @@ interface Memoire {
   compte: string | null
   derniere: number | null
   bases: Record<string, string>
+  basesCreations: Record<string, string>
   /** Le stock tel qu'il est dans le Drive. */
   stock: string
 }
@@ -29,7 +39,7 @@ export interface EtatDrive extends Memoire {
 
 const CLE = 'pelotine.drive'
 const CLE_JETON = 'pelotine.drive.jeton'
-const VIDE: Memoire = { active: false, compte: null, derniere: null, bases: {}, stock: '' }
+const VIDE: Memoire = { active: false, compte: null, derniere: null, bases: {}, basesCreations: {}, stock: '' }
 /** Laisse finir une série d'appuis avant de sauvegarder. */
 const DELAI = 5000
 
@@ -91,6 +101,12 @@ const appareil: Appareil = {
   },
   fusionnerStock,
   noterStock: (stock) => retenir({ stock }),
+  lireCreations,
+  appliquerCreation,
+  lireBasesCreations: () => lire<Memoire>(localStorage, CLE)?.basesCreations ?? {},
+  noterBaseCreation(id, version) {
+    retenir({ basesCreations: { ...this.lireBasesCreations(), [id]: version } })
+  },
 }
 
 const MESSAGES: Record<Exclude<CodeErreur, 'jeton'>, string> = {
@@ -161,7 +177,7 @@ export async function connecter() {
     })
     // Autre compte, autre Drive : les repères de l'ancien ne valent plus rien.
     const change = etat.compte !== null && compte !== null && compte !== etat.compte
-    retenir({ active: true, compte: compte ?? etat.compte, ...(change ? { bases: {}, stock: '' } : {}) })
+    retenir({ active: true, compte: compte ?? etat.compte, ...(change ? { bases: {}, basesCreations: {}, stock: '' } : {}) })
     await sauvegarder()
   } catch (erreur) {
     signaler(erreur)
@@ -191,8 +207,8 @@ export const joursArchives = () => avecDrive(listerArchives)
 export const ouvrirArchive = (jour: string) => avecDrive((drive) => lireArchive(drive, jour))
 
 export function resteASauvegarder(
-  { projets, stock }: { projets: Projet[]; stock: Article[] },
-  { bases, stock: envoye }: Pick<Memoire, 'bases' | 'stock'>,
+  { projets, stock, creations }: { projets: Projet[]; stock: Article[]; creations: Creation[] },
+  { bases, basesCreations, stock: envoye }: Pick<Memoire, 'bases' | 'basesCreations' | 'stock'>,
 ) {
   const supprime = lireSuppressions().some(
     (id) => bases[id] && bases[id] !== 'supprime' && !projets.some((p) => p.id === id),
@@ -200,14 +216,15 @@ export function resteASauvegarder(
   return (
     supprime ||
     empreinte(stock) !== envoye ||
+    creations.some((c) => basesCreations[c.id] !== String(c.modifieLe)) ||
     projets.some((p) => bases[p.id] !== String(p.modifieLe))
   )
 }
 
 let minuterie: ReturnType<typeof setTimeout> | undefined
 function prevoir() {
-  const { projets, stock } = lireEtat()
-  if (!etat.active || !projets || !resteASauvegarder({ projets, stock }, etat)) return
+  const { projets, stock, creations } = lireEtat()
+  if (!etat.active || !projets || !resteASauvegarder({ projets, stock, creations }, etat)) return
   clearTimeout(minuterie)
   minuterie = setTimeout(() => void sauvegarder(), DELAI)
 }

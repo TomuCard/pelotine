@@ -1,0 +1,149 @@
+/* Patrons écrits dans l'app, grilles et assistant. */
+
+.blocs li {
+  margin-bottom: 1rem;
+  padding: 1rem 1rem 0.3rem;
+  border-radius: 0.9rem;
+  background: var(--carte);
+  box-shadow: inset 0 0 0 1px var(--contour);
+}
+
+.blocs h2 {
+  margin: 0;
+}
+
+.bloc-texte {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bloc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bloc-actions > :nth-last-child(3) {
+  margin-right: auto;
+}
+
+figure {
+  margin: 0;
+}
+
+figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 26rem;
+  border-radius: 0.6rem;
+}
+
+figure canvas,
+.apercu-grille canvas {
+  display: block;
+  box-shadow: 0 0 0 1px var(--trait);
+}
+
+figcaption {
+  margin-top: 0.4rem;
+  color: var(--doux);
+  overflow-wrap: anywhere;
+}
+
+.filtres a {
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  border-radius: 1.25rem;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 2px var(--trait);
+}
+
+/* Laisse la place d'attraper les coins au bord de l'image. */
+.recadrage {
+  padding: 1rem;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: var(--marge);
+}
+
+.recadrage > div {
+  position: relative;
+  width: fit-content;
+  margin: auto;
+}
+
+.recadrage img {
+  display: block;
+  max-width: 100%;
+  max-height: 22rem;
+}
+
+input[type='range'] {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--lien);
+}
+
+input[type='color'] {
+  padding: 0.3rem;
+}
+
+.toile {
+  display: block;
+}
+
+.peindre {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.teintes {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.2rem;
+  overflow-x: auto;
+}
+
+.teintes .pastille {
+  flex: none;
+  outline: 1px solid var(--doux);
+  outline-offset: -3px;
+}
+
+.teintes .outil {
+  flex: none;
+}
+
+.teinte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+}
+
+.espace {
+  margin-top: 1rem;
+}
+
+.etapes {
+  margin-bottom: 1rem;
+}
+
+.etapes .choix {
+  align-items: flex-start;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--trait);
+}
+
+.etapes span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
