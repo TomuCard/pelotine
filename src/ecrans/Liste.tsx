@@ -73,6 +73,7 @@ export function Liste({ projets }: { projets: Projet[] }) {
         <a href="#/sauvegarde">Sauvegarde</a>
         <a href="#/aide">Installer l'app</a>
         <a href={`${import.meta.env.BASE_URL}confidentialite.html`}>Confidentialité</a>
+        <a href={`${import.meta.env.BASE_URL}conditions.html`}>Conditions d'utilisation</a>
         <a href="https://github.com/TomuCard/pelotine">Code source</a>
       </footer>
     </>

@@ -29,7 +29,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mjs,wasm,pfb,ttf,icc}'],
         globIgnores: ['**/*_nowasm_fallback.js'],
-        navigateFallbackDenylist: [/confidentialite\.html$/],
+        navigateFallbackDenylist: [/(confidentialite|conditions)\.html$/],
         cleanupOutdatedCaches: true,
       },
     }),
