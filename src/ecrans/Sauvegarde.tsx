@@ -13,6 +13,7 @@ import {
 } from '../sauvegarde'
 import { trierStock, type TriStock } from '../stock'
 import { enregistrerArticles, importerProjets, lireStock, lireTout, useStockage } from '../stockage'
+import { BoutonRetour } from './BoutonRetour'
 import { PanneauDrive } from './PanneauDrive'
 
 const compter = (n: number) => (n > 1 ? `${n} projets` : `${n} projet`)
@@ -38,7 +39,7 @@ export function Sauvegarde({ projets }: { projets: Projet[] }) {
   return (
     <>
       <nav>
-        <a href="#/">Mes projets</a>
+        <BoutonRetour />
       </nav>
       <main>
         <h1>Sauvegarde</h1>

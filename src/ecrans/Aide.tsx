@@ -1,11 +1,12 @@
 import { useInstallation } from '../useInstallation'
+import { BoutonRetour } from './BoutonRetour'
 
 export function Aide() {
   const { installee, installer } = useInstallation()
   return (
     <>
       <nav>
-        <a href="#/">Mes projets</a>
+        <BoutonRetour />
       </nav>
       <main>
         <h1>Installer Pelotine</h1>

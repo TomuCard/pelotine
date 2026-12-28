@@ -11,6 +11,7 @@ import {
 import { ecrirePelotes } from '../laines'
 import { chercher, type Technique } from '../glossaire'
 import { useSaisie } from '../saisie'
+import { BoutonRetour } from './BoutonRetour'
 import { Stock } from './Stock'
 
 const OUTILS = {
@@ -30,8 +31,7 @@ export function Outils({ outil = '' }: { outil?: string }) {
   return (
     <>
       <nav>
-        <a href="#/">Mes projets</a>
-        {choisi && <a href="#/outils">Tous les outils</a>}
+        {choisi ? <BoutonRetour vers="#/outils" nom="Outils" /> : <BoutonRetour />}
       </nav>
       <main>
         <h1>{choisi ? choisi.nom : 'Outils'}</h1>
