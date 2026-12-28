@@ -76,6 +76,9 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [x] Ajouter une photo, des notes, le fil et la taille de crochet ou d'aiguilles
 - [x] Demander confirmation avant une suppression et permettre de l'annuler
 
+**Affichage**
+- [x] Passer en thème sombre, avec un noir pur pour les écrans OLED
+
 **Compteurs**
 - [x] Compter les rangs et les mailles, avec de gros boutons + et −
 - [x] Annuler la dernière action et corriger la valeur à la main
@@ -164,7 +167,7 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 
 - Chat, forum et recherche d'utilisateurs à proximité
 - Mode vendeur (clients et coûts de vente)
-- Montres connectées, widgets et mode sombre
+- Montres connectées et widgets
 - Commande vocale
 - Toute autre langue que le français pour l'interface
 

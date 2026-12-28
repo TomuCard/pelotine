@@ -7,12 +7,39 @@
   --rouge: #b3223f;
   --doux: #4c655f;
   --trait: #cddbd6;
+  --lien: #174a43;
+  --danger: #b3223f;
+  --carte: #fff;
+  --contour: transparent;
+  --bandeau: #174a43;
+  --marge: #cddbd6;
+  --avis: #16302c;
+  --voile: rgb(22 48 44 / 0.55);
   color-scheme: light;
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font-size: 106.25%;
   line-height: 1.5;
   color: var(--encre);
   background: var(--fond);
+}
+
+/* Noir pur : sur un écran OLED, ces pixels sont éteints. Les blocs se
+   distinguent donc par un contour, pas par un fond plus clair. */
+:root[data-theme='sombre'] {
+  --fond: #000;
+  --encre: #dce9e5;
+  --rose: #35101c;
+  --doux: #93aaa4;
+  --trait: #263b36;
+  --lien: #86cdbf;
+  --danger: #ff8aa0;
+  --carte: #000;
+  --contour: #263b36;
+  --bandeau: #000;
+  --marge: #000;
+  --avis: #1b2f2a;
+  --voile: rgb(0 0 0 / 0.65);
+  color-scheme: dark;
 }
 
 body {
@@ -77,7 +104,7 @@ section {
 }
 
 a {
-  color: var(--sapin);
+  color: var(--lien);
 }
 
 button {
@@ -105,11 +132,29 @@ button:disabled {
   margin-bottom: 1.5rem;
   padding: calc(1rem + env(safe-area-inset-top)) 1.25rem 1rem;
   color: #fff;
-  background: var(--sapin);
+  background: var(--bandeau);
 }
 
 .accueil h1 {
   margin: 0;
+}
+
+.theme {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.accueil .theme {
+  position: absolute;
+  right: 0.75rem;
+}
+
+.actions-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 nav {
@@ -171,7 +216,7 @@ main:last-child {
   padding: 0.5rem 1rem;
   border-radius: 0.9rem;
   color: #fff;
-  background: var(--encre);
+  background: var(--avis);
 }
 
 .avis span {
@@ -208,7 +253,7 @@ main:last-child {
 }
 
 .ajout {
-  color: var(--sapin);
+  color: var(--lien);
   border: 2px solid var(--trait);
 }
 
@@ -216,11 +261,11 @@ main:last-child {
   min-height: 2.75rem;
   text-align: left;
   text-decoration: underline;
-  color: var(--sapin);
+  color: var(--lien);
 }
 
 .danger {
-  color: var(--rouge);
+  color: var(--danger);
 }
 
 .projets {
@@ -236,7 +281,8 @@ main:last-child {
   border-radius: 0.9rem;
   color: inherit;
   text-decoration: none;
-  background: #fff;
+  background: var(--carte);
+  box-shadow: inset 0 0 0 1px var(--contour);
 }
 
 .vignette {
@@ -308,7 +354,7 @@ summary {
   padding: 0.8rem 1rem;
   border-radius: 0.9rem;
   font-weight: 650;
-  color: var(--encre);
+  color: #16302c;
   background: var(--laine);
   overflow-wrap: anywhere;
 }
@@ -347,7 +393,8 @@ summary {
   margin-bottom: 0.6rem;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
   border-radius: 0.9rem;
-  background: #fff;
+  background: var(--carte);
+  box-shadow: inset 0 0 0 1px var(--contour);
 }
 
 .chrono {
@@ -356,7 +403,8 @@ summary {
   gap: 1rem;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
   border-radius: 0.9rem;
-  background: #fff;
+  background: var(--carte);
+  box-shadow: inset 0 0 0 1px var(--contour);
 }
 
 .chrono .compteur-nom strong {
@@ -379,7 +427,8 @@ summary {
   margin-bottom: 0.6rem;
   padding-right: 1rem;
   border-radius: 0.9rem;
-  background: #fff;
+  background: var(--carte);
+  box-shadow: inset 0 0 0 1px var(--contour);
 }
 
 .patrons a {
@@ -432,7 +481,8 @@ summary {
   padding: 0.7rem 1rem;
   border-radius: 0.9rem;
   text-align: left;
-  background: #fff;
+  background: var(--carte);
+  box-shadow: inset 0 0 0 1px var(--contour);
 }
 
 dt {
@@ -477,7 +527,7 @@ textarea {
   font: inherit;
   font-weight: 400;
   color: inherit;
-  background: #fff;
+  background: var(--carte);
 }
 
 ::placeholder {
@@ -497,7 +547,7 @@ textarea {
   width: 1.4rem;
   min-height: 1.4rem;
   margin: 0;
-  accent-color: var(--sapin);
+  accent-color: var(--lien);
 }
 
 .duo {
@@ -523,10 +573,11 @@ dialog {
   border-radius: 1.25rem;
   color: inherit;
   background: var(--fond);
+  box-shadow: 0 0 0 1px var(--contour);
 }
 
 dialog::backdrop {
-  background: rgb(22 48 44 / 0.55);
+  background: var(--voile);
 }
 
 .lecteur {
@@ -578,7 +629,7 @@ dialog::backdrop {
   overscroll-behavior: contain;
   /* Le pincement est géré par Lecteur.tsx. */
   touch-action: pan-x pan-y;
-  background: var(--trait);
+  background: var(--marge);
 }
 
 .message {
@@ -622,8 +673,8 @@ dialog::backdrop {
 
 .choisie {
   box-shadow:
-    0 -2px 0 var(--encre),
-    0 2px 0 var(--encre);
+    0 -2px 0 #16302c,
+    0 2px 0 #16302c;
 }
 
 .barre {
