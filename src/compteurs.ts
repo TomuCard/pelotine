@@ -1,4 +1,6 @@
 /** Règles de comptage : fonctions pures, sans affichage ni stockage. */
+import { CHRONO_VIDE, type Chrono } from './chrono'
+import type { Patron } from './patrons'
 
 export interface CompteurLibre {
   id: string
@@ -51,6 +53,8 @@ export interface Projet {
   rang: number
   compteurs: Compteur[]
   rappels: Rappel[]
+  chrono: Chrono
+  patrons: Patron[]
   historique: Instantane[]
 }
 
@@ -77,11 +81,13 @@ export function nouveauProjet(champs: Pick<Projet, 'nom' | 'fil' | 'outil' | 'no
       },
     ],
     rappels: [],
+    chrono: CHRONO_VIDE,
+    patrons: [],
     historique: [],
   }
 }
 
-/** Même patron, compteurs remis à zéro. */
+/** Même ouvrage à refaire : compteurs et chronomètre repartent de zéro. */
 export function dupliquer(projet: Projet): Projet {
   const maintenant = Date.now()
   return {
@@ -93,6 +99,9 @@ export function dupliquer(projet: Projet): Projet {
     modifieLe: maintenant,
     rang: 0,
     compteurs: projet.compteurs.map((c) => (c.type === 'libre' ? { ...c, valeur: 0 } : c)),
+    chrono: CHRONO_VIDE,
+    // Chaque copie a ses propres fichiers, pour pouvoir supprimer l'une sans l'autre.
+    patrons: projet.patrons.map((p) => ({ ...p, id: crypto.randomUUID(), surligneurs: [] })),
     historique: [],
   }
 }

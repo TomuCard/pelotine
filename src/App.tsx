@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Projet } from './compteurs'
 import { Aide } from './ecrans/Aide'
 import { FormProjet } from './ecrans/FormProjet'
@@ -6,6 +6,8 @@ import { Liste } from './ecrans/Liste'
 import { PageProjet } from './ecrans/PageProjet'
 import { remplacerPar, useRoute } from './route'
 import { supprimer, useStockage } from './stockage'
+
+const Lecteur = lazy(() => import('./ecrans/Lecteur'))
 
 const DELAI_ANNULATION = 10_000
 
@@ -62,11 +64,19 @@ function Ecran(props: {
   projets: Projet[]
   supprimer: (projet: Projet) => void
 }) {
-  const [page, id, action] = props.route
+  const [page, id, action, idPatron] = props.route
   if (page === 'aide') return <Aide />
   if (page === 'nouveau') return <FormProjet />
   const projet = page === 'projet' && props.projets.find((p) => p.id === id)
   if (!projet) return <Liste projets={props.projets} />
   if (action === 'modifier') return <FormProjet key={projet.id} projet={projet} />
+  const patron = action === 'patron' && projet.patrons.find((p) => p.id === idPatron)
+  if (patron) {
+    return (
+      <Suspense>
+        <Lecteur key={patron.id} projet={projet} patron={patron} />
+      </Suspense>
+    )
+  }
   return <PageProjet key={projet.id} projet={projet} supprimer={props.supprimer} />
 }

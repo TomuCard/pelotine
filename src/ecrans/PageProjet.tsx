@@ -9,28 +9,35 @@ import {
   type Projet,
   type Rappel,
 } from '../compteurs'
-import { peutGarderAllume, useEcranAllume } from '../ecranAllume'
+import {
+  garderEcranAllume,
+  lireEcranAllume,
+  peutGarderAllume,
+  useEcranAllume,
+} from '../ecranAllume'
+import type { Patron } from '../patrons'
 import { remplacerPar } from '../route'
 import { useSaisie } from '../saisie'
 import { copier, modifier, usePhoto } from '../stockage'
 import { nombre } from './champs'
 import { Dialogue } from './Dialogue'
 import { FormCompteur } from './FormCompteur'
+import { FormPatron } from './FormPatron'
 import { FormRappel } from './FormRappel'
-
-const CLE_ECRAN = 'pelotine.ecran-allume'
+import { LigneChrono } from './LigneChrono'
 
 type Fenetre =
   | { type: 'rang' }
   | { type: 'compteur'; compteur?: Compteur }
   | { type: 'rappel'; rappel?: Rappel }
+  | { type: 'patron'; patron?: Patron }
   | { type: 'suppression' }
 
 export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) => void }) {
   const { projet } = props
   const photo = usePhoto(projet)
   const [fenetre, setFenetre] = useState<Fenetre | null>(null)
-  const [ecranAllume, setEcranAllume] = useState(() => localStorage.getItem(CLE_ECRAN) !== 'non')
+  const [ecranAllume, setEcranAllume] = useState(lireEcranAllume)
   useEcranAllume(ecranAllume)
 
   const fermer = () => setFenetre(null)
@@ -97,6 +104,33 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
             onClick={() => changer(annuler)}
           >
             Annuler la dernière action
+          </button>
+        </section>
+
+        <LigneChrono projet={projet} />
+
+        <section>
+          <h2>Patrons</h2>
+          <ul className="patrons">
+            {projet.patrons.map((p) => (
+              <li key={p.id}>
+                <a href={`#/projet/${projet.id}/patron/${p.id}`}>
+                  <strong>{p.nom}</strong>
+                  <span>{p.pages === 1 ? '1 page' : `${p.pages} pages`}</span>
+                </a>
+                <button
+                  type="button"
+                  className="lien"
+                  aria-label={`${p.nom} : modifier`}
+                  onClick={() => setFenetre({ type: 'patron', patron: p })}
+                >
+                  Modifier
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="ajout" onClick={() => setFenetre({ type: 'patron' })}>
+            Ajouter un patron
           </button>
         </section>
 
@@ -176,7 +210,7 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
                 checked={ecranAllume}
                 onChange={(e) => {
                   setEcranAllume(e.target.checked)
-                  localStorage.setItem(CLE_ECRAN, e.target.checked ? 'oui' : 'non')
+                  garderEcranAllume(e.target.checked)
                 }}
               />
               Garder l'écran allumé sur cette page
@@ -216,9 +250,12 @@ export function PageProjet(props: { projet: Projet; supprimer: (projet: Projet) 
       {fenetre?.type === 'rappel' && (
         <FormRappel projet={projet} rappel={fenetre.rappel} fermer={fermer} />
       )}
+      {fenetre?.type === 'patron' && (
+        <FormPatron projet={projet} patron={fenetre.patron} fermer={fermer} />
+      )}
       {fenetre?.type === 'suppression' && (
         <Dialogue titre={`Supprimer « ${projet.nom} » ?`} fermer={fermer}>
-          <p>Ses compteurs, ses rappels et sa photo seront supprimés aussi.</p>
+          <p>Ses compteurs, ses patrons et sa photo seront supprimés aussi.</p>
           <button
             type="button"
             className="bouton rouge"

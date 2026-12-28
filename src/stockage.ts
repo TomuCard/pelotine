@@ -1,10 +1,13 @@
-import { openDB, type DBSchema } from 'idb'
+import { openDB, type DBSchema, type IDBPTransaction } from 'idb'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
 
 interface Schema extends DBSchema {
   projets: { key: string; value: Projet }
   photos: { key: string; value: Blob }
+  /** Pages d'un patron : un seul PDF, ou une photo par page. */
+  fichiers: { key: string; value: Blob[] }
 }
 
 export interface Etat {
@@ -24,10 +27,25 @@ function publier(suite: Partial<Etat>) {
   abonnes.forEach((prevenir) => prevenir())
 }
 
-const base = openDB<Schema>('pelotine', 1, {
-  upgrade(db) {
-    db.createObjectStore('projets', { keyPath: 'id' })
-    db.createObjectStore('photos')
+const base = openDB<Schema>('pelotine', 2, {
+  async upgrade(db, ancienne, _nouvelle, tx) {
+    if (ancienne < 1) {
+      db.createObjectStore('projets', { keyPath: 'id' })
+      db.createObjectStore('photos')
+    }
+    if (ancienne < 2) {
+      db.createObjectStore('fichiers')
+      // Les projets de la version 1 n'avaient ni chronomètre ni patrons.
+      const projets = tx.objectStore('projets')
+      for (const p of await projets.getAll()) {
+        await projets.put({ ...p, chrono: CHRONO_VIDE, patrons: [] })
+      }
+    }
+  },
+  // Un autre onglet a une version plus récente de l'app : on lui laisse la place.
+  blocking: (_actuelle, _bloquee, evenement) => {
+    ;(evenement.target as IDBDatabase).close()
+    window.location.reload()
   },
 })
 
@@ -64,14 +82,33 @@ function remplacer(projet: Projet) {
   publier({ projets: [...autres, projet] })
 }
 
-/** `photo` : une image à enregistrer, null pour l'enlever, absente pour ne rien changer. */
-export function enregistrer(projet: Projet, photo?: Blob | null) {
+/** Fichiers à changer en même temps que le projet : null supprime. */
+export interface Pieces {
+  photo?: Blob | null
+  patrons?: Record<string, Blob[] | null>
+}
+
+const MAGASINS = ['projets', 'photos', 'fichiers'] as const
+type Transaction = IDBPTransaction<Schema, typeof MAGASINS, 'readwrite'>
+
+const commencer = async () => (await base).transaction(MAGASINS, 'readwrite')
+
+function rangerPieces(tx: Transaction, id: string, { photo, patrons = {} }: Pieces) {
+  if (photo) void tx.objectStore('photos').put(photo, id)
+  if (photo === null) void tx.objectStore('photos').delete(id)
+  for (const [patron, pages] of Object.entries(patrons)) {
+    if (pages) void tx.objectStore('fichiers').put(pages, patron)
+    else void tx.objectStore('fichiers').delete(patron)
+  }
+}
+
+export function enregistrer(projet: Projet, pieces: Pieces = {}) {
   return ecrire(async () => {
-    const tx = (await base).transaction(['projets', 'photos'], 'readwrite')
+    const tx = await commencer()
+    const { photo } = pieces
     const complet =
       photo === undefined ? projet : { ...projet, photoLe: photo ? Date.now() : null }
-    if (photo) void tx.objectStore('photos').put(photo, projet.id)
-    if (photo === null) void tx.objectStore('photos').delete(projet.id)
+    rangerPieces(tx, projet.id, pieces)
     void tx.objectStore('projets').put(complet)
     await tx.done
     remplacer(complet)
@@ -82,19 +119,19 @@ export function enregistrer(projet: Projet, photo?: Blob | null) {
  * Relit le projet juste avant de le changer : deux appuis rapides, ou deux
  * onglets, ne s'écrasent donc jamais.
  */
-export function modifier(id: string, changer: (projet: Projet) => Projet, photo?: Blob | null) {
+export function modifier(id: string, changer: (projet: Projet) => Projet, pieces: Pieces = {}) {
   return ecrire(async () => {
-    const tx = (await base).transaction(['projets', 'photos'], 'readwrite')
+    const tx = await commencer()
     const actuel = await tx.objectStore('projets').get(id)
     if (!actuel) throw new Error('Projet introuvable')
+    const { photo } = pieces
     let suivant = changer(actuel)
     if (photo !== undefined) suivant = { ...suivant, photoLe: photo ? Date.now() : null }
     if (suivant !== actuel) {
       suivant = { ...suivant, modifieLe: Date.now() }
       void tx.objectStore('projets').put(suivant)
     }
-    if (photo) void tx.objectStore('photos').put(photo, id)
-    if (photo === null) void tx.objectStore('photos').delete(id)
+    rangerPieces(tx, id, pieces)
     await tx.done
     remplacer(suivant)
   })
@@ -104,27 +141,47 @@ export async function lirePhoto(id: string) {
   return (await base).get('photos', id)
 }
 
+export async function lirePages(patron: string) {
+  return (await base).get('fichiers', patron)
+}
+
+async function lirePieces(projet: Projet) {
+  const patrons: Record<string, Blob[] | null> = {}
+  for (const { id } of projet.patrons) {
+    const pages = await lirePages(id)
+    if (pages) patrons[id] = pages
+  }
+  return { photo: await lirePhoto(projet.id), patrons }
+}
+
 export async function copier(projet: Projet) {
   const copie = dupliquer(projet)
   const reussi = await ecrire(async () => {
-    const photo = projet.photoLe ? await lirePhoto(projet.id) : undefined
-    if (!(await enregistrer(copie, photo))) throw new Error('Copie impossible')
+    const { photo, patrons } = await lirePieces(projet)
+    const pieces: Pieces = { photo, patrons: {} }
+    projet.patrons.forEach((p, i) => {
+      if (patrons[p.id]) pieces.patrons![copie.patrons[i].id] = patrons[p.id]
+    })
+    if (!(await enregistrer(copie, pieces))) throw new Error('Copie impossible')
   })
   return reussi ? copie : null
 }
 
 /** Supprime le projet et renvoie de quoi annuler, ou null en cas d'échec. */
 export async function supprimer(projet: Projet): Promise<(() => Promise<boolean>) | null> {
-  let photo: Blob | undefined
+  let pieces: Pieces = {}
   const reussi = await ecrire(async () => {
-    const tx = (await base).transaction(['projets', 'photos'], 'readwrite')
-    photo = await tx.objectStore('photos').get(projet.id)
+    pieces = await lirePieces(projet)
+    const tx = await commencer()
     void tx.objectStore('projets').delete(projet.id)
-    void tx.objectStore('photos').delete(projet.id)
+    rangerPieces(tx, projet.id, {
+      photo: null,
+      patrons: Object.fromEntries(projet.patrons.map((p) => [p.id, null])),
+    })
     await tx.done
     publier({ projets: (etat.projets ?? []).filter((p) => p.id !== projet.id) })
   })
-  return reussi ? () => enregistrer(projet, photo) : null
+  return reussi ? () => enregistrer(projet, pieces) : null
 }
 
 export function useStockage() {

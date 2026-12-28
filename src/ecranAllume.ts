@@ -1,5 +1,11 @@
 import { useEffect } from 'react'
 
+const CLE = 'pelotine.ecran-allume'
+
+export const lireEcranAllume = () => localStorage.getItem(CLE) !== 'non'
+export const garderEcranAllume = (actif: boolean) =>
+  localStorage.setItem(CLE, actif ? 'oui' : 'non')
+
 export const peutGarderAllume = 'wakeLock' in navigator
 
 export function useEcranAllume(actif: boolean) {

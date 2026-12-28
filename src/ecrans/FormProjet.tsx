@@ -44,11 +44,11 @@ export function FormProjet({ projet }: { projet?: Projet }) {
     let id = projet?.id
     let reussi: boolean
     if (id) {
-      reussi = await modifier(id, (p) => ({ ...p, ...champs }), photo)
+      reussi = await modifier(id, (p) => ({ ...p, ...champs }), { photo })
     } else {
       const nouveau = nouveauProjet(champs)
       id = nouveau.id
-      reussi = await enregistrer(nouveau, photo ?? undefined)
+      reussi = await enregistrer(nouveau, { photo: photo ?? undefined })
       // Demande au navigateur de ne pas effacer les projets s'il manque de place.
       void navigator.storage?.persist?.()
     }

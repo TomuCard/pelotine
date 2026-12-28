@@ -26,8 +26,8 @@ export function Liste({ projets }: { projets: Projet[] }) {
           <section>
             <h2>Votre premier projet</h2>
             <p>
-              Pelotine suit vos projets de crochet et de tricot : rangs, mailles, répétitions et
-              rappels. Elle marche aussi sans connexion.
+              Pelotine suit vos projets de crochet et de tricot : rangs, mailles, rappels, temps
+              passé et patrons. Elle marche aussi sans connexion.
             </p>
           </section>
         ) : (
@@ -75,7 +75,10 @@ function Carte({ projet }: { projet: Projet }) {
         <span className="vignette">{photo && <img src={photo} alt="" />}</span>
         <span className="carte-texte">
           <strong>{projet.nom}</strong>
-          <span>Rang {projet.rang}</span>
+          <span>
+            Rang {projet.rang}
+            {projet.chrono.depuis !== null && ' · chronomètre en marche'}
+          </span>
         </span>
       </a>
     </li>

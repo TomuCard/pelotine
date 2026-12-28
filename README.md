@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : les projets et les compteurs sont disponibles, le reste est à développer.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : projets, compteurs, chronomètre et patrons sont disponibles. La sauvegarde Google Drive reste à faire.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -86,15 +86,15 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [x] Garder l'écran allumé pendant l'ouvrage
 
 **Chronomètre**
-- [ ] Démarrer, mettre en pause et reprendre, projet par projet
-- [ ] Garder un temps juste quand l'app est fermée ou l'écran verrouillé
-- [ ] Corriger le temps à la main
+- [x] Démarrer, mettre en pause et reprendre, projet par projet
+- [x] Garder un temps juste quand l'app est fermée ou l'écran verrouillé
+- [x] Corriger le temps à la main
 
 **Patrons**
-- [ ] Importer un PDF ou une ou plusieurs photos
-- [ ] Zoomer, changer de page et retrouver sa position à la réouverture
-- [ ] Surligner la ligne en cours, avec plusieurs couleurs
-- [ ] Voir le patron et le compteur sur le même écran
+- [x] Importer un PDF ou une ou plusieurs photos
+- [x] Zoomer, changer de page et retrouver sa position à la réouverture
+- [x] Surligner la ligne en cours, avec plusieurs couleurs
+- [x] Voir le patron et le compteur sur le même écran
 
 **Sauvegarde Google Drive**
 - [ ] Se connecter et se déconnecter de Google
@@ -187,6 +187,7 @@ npm run dev      # lancer l'app en local
 npm test         # lancer les tests
 npm run lint     # vérifier le code
 npm run build    # construire la version à publier
+npm run icons    # régénérer les icônes
 ```
 
 Chaque envoi sur la branche `main` est vérifié, puis publié sur GitHub Pages. L'app installée cherche les nouvelles versions à son ouverture, puis toutes les heures. Elle les installe quand elle passe en arrière-plan.

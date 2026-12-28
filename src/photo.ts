@@ -1,9 +1,9 @@
 const COTE_MAX = 1200
 
 /** Réduit la photo pour ne pas remplir le téléphone. */
-export async function reduire(fichier: Blob): Promise<Blob> {
+export async function reduire(fichier: Blob, coteMax = COTE_MAX): Promise<Blob> {
   const image = await createImageBitmap(fichier)
-  const echelle = Math.min(1, COTE_MAX / Math.max(image.width, image.height))
+  const echelle = Math.min(1, coteMax / Math.max(image.width, image.height))
   const toile = document.createElement('canvas')
   toile.width = Math.round(image.width * echelle)
   toile.height = Math.round(image.height * echelle)
