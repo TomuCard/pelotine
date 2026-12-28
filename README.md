@@ -4,7 +4,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 
 **Ouvrir l'app : https://tomucard.github.io/pelotine/**
 
-> **État : projets, compteurs, chronomètre, patrons et sauvegarde dans un fichier sont disponibles. La sauvegarde Google Drive reste à faire.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
+> **État : projets, compteurs, chronomètre, patrons et sauvegardes sont disponibles. La sauvegarde Google Drive reste à essayer avec de vrais comptes.** Ce document liste tout ce qu'il y a à faire. Une case cochée est une tâche terminée.
 
 ## Sommaire
 
@@ -59,7 +59,7 @@ Application gratuite et open source pour suivre ses projets de crochet et de tri
 - [x] Écrire une courte aide d'installation pour Android et iPhone
 
 **Google**
-- [ ] Créer un projet Google Cloud et activer l'API Drive
+- [x] Créer un projet Google Cloud et activer l'API Drive
 - [ ] Configurer l'écran de connexion Google avec le seul accès `drive.appdata`
 - [x] Publier une page d'accueil et une politique de confidentialité
 - [ ] Passer l'app du mode « Test » au mode « Production » avant de la partager
@@ -97,15 +97,15 @@ Objectif : suivre un vrai projet du début à la fin, sans risque de perdre ses 
 - [x] Voir le patron et le compteur sur le même écran
 
 **Sauvegarde Google Drive**
-- [ ] Se connecter et se déconnecter de Google
-- [ ] Sauvegarder projets, compteurs, temps et patrons
-- [ ] Sauvegarder après chaque changement quand c'est possible, sinon au retour de la connexion
-- [ ] Afficher « Dernière sauvegarde : … » et prévenir si elle est trop ancienne
-- [ ] Proposer un bouton de reconnexion quand l'accès Google expire
-- [ ] Tout restaurer sur un nouveau téléphone
-- [ ] Gérer le cas où deux appareils ont modifié le même projet, sans rien écraser en silence
-- [ ] Conserver plusieurs sauvegardes précédentes
-- [ ] Prévenir si le Drive est plein
+- [x] Se connecter et se déconnecter de Google
+- [x] Sauvegarder projets, compteurs, temps et patrons
+- [x] Sauvegarder après chaque changement quand c'est possible, sinon au retour de la connexion
+- [x] Afficher « Dernière sauvegarde : … » et prévenir si elle est trop ancienne
+- [x] Proposer un bouton de reconnexion quand l'accès Google expire
+- [x] Tout restaurer sur un nouveau téléphone
+- [x] Gérer le cas où deux appareils ont modifié le même projet, sans rien écraser en silence
+- [x] Conserver plusieurs sauvegardes précédentes
+- [x] Prévenir si le Drive est plein
 
 **Secours sans compte Google**
 - [x] Exporter tous les projets dans un fichier et les réimporter
@@ -171,6 +171,7 @@ Le partage d'un patron par lien demanderait un hébergement en ligne. Il est à 
 ## Points à surveiller
 
 - **Reconnexion à Google.** Sans serveur, l'accès à Drive est de courte durée et son renouvellement demande [une action de la personne](https://developers.google.com/identity/oauth2/web/guides/use-token-model). La sauvegarde ne peut donc pas être totalement invisible.
+- **Archives.** Le Drive garde une copie de tous les projets par jour de sauvegarde, pour les 10 derniers jours utilisés. La copie du jour date de la première sauvegarde de la journée.
 - **Mode « Test » de Google.** Il est limité à 100 personnes et les autorisations [expirent au bout de 7 jours](https://support.google.com/cloud/answer/15549945). Il convient au développement, pas au partage.
 - **Accès demandé à Drive.** `drive.appdata` est [classé non sensible par Google](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) et se limite aux données de l'app. Il faut vérifier ce que deviennent ces données si la personne retire l'accès à l'app, et l'en avertir.
 - **Effacement local.** Safari peut [effacer les données d'un site](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) sans interaction pendant 7 jours d'utilisation du navigateur. Il faut encourager l'installation sur l'écran d'accueil et la sauvegarde Drive.

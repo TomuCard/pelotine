@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CHRONO_VIDE } from './chrono'
 import { dupliquer, type Projet } from './compteurs'
 import type { ProjetComplet } from './sauvegarde'
+import { noterSuppression } from './suppressions'
 
 interface Schema extends DBSchema {
   projets: { key: string; value: Projet }
@@ -180,9 +181,14 @@ export async function supprimer(projet: Projet): Promise<(() => Promise<boolean>
       patrons: Object.fromEntries(projet.patrons.map((p) => [p.id, null])),
     })
     await tx.done
+    noterSuppression(projet.id, true)
     publier({ projets: (etat.projets ?? []).filter((p) => p.id !== projet.id) })
   })
-  return reussi ? () => enregistrer(projet, pieces) : null
+  if (!reussi) return null
+  return () => {
+    noterSuppression(projet.id, false)
+    return enregistrer(projet, pieces)
+  }
 }
 
 export async function lireTout(): Promise<ProjetComplet[]> {
@@ -197,6 +203,38 @@ export async function lireTout(): Promise<ProjetComplet[]> {
     complets.push({ projet, photo: await tx.objectStore('photos').get(projet.id), patrons })
   }
   return complets
+}
+
+/**
+ * Applique un changement venu d'un autre appareil. `attendu` est la version
+ * locale connue (null : absente). Si elle a changé entre-temps, on ne touche à
+ * rien : la prochaine synchronisation tranchera.
+ */
+export async function appliquerDistant(
+  id: string,
+  complet: ProjetComplet | null,
+  attendu: number | null,
+): Promise<boolean> {
+  const tx = await commencer()
+  const local = await tx.objectStore('projets').get(id)
+  if ((local?.modifieLe ?? null) !== attendu) {
+    await tx.done
+    return false
+  }
+  rangerPieces(tx, id, {
+    photo: complet?.photo ?? null,
+    patrons: {
+      ...Object.fromEntries((local?.patrons ?? []).map((p) => [p.id, null])),
+      ...complet?.patrons,
+    },
+  })
+  if (complet) void tx.objectStore('projets').put(complet.projet)
+  else void tx.objectStore('projets').delete(id)
+  await tx.done
+  canal.postMessage(null)
+  if (complet) remplacer(complet.projet)
+  else publier({ projets: (etat.projets ?? []).filter((p) => p.id !== id) })
+  return true
 }
 
 /** Ajoute ou remplace ces projets : tous, ou aucun en cas d'échec. */
@@ -219,12 +257,18 @@ export function importerProjets(complets: ProjetComplet[]) {
   })
 }
 
+export function surChangement(prevenir: () => void) {
+  abonnes.add(prevenir)
+  return () => {
+    abonnes.delete(prevenir)
+  }
+}
+
+export const lireEtat = () => etat
+
 export function useStockage() {
   return useSyncExternalStore(
-    (prevenir) => {
-      abonnes.add(prevenir)
-      return () => abonnes.delete(prevenir)
-    },
+    surChangement,
     () => etat,
   )
 }

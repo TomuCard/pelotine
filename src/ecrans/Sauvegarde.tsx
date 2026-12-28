@@ -12,6 +12,7 @@ import {
   type Tri,
 } from '../sauvegarde'
 import { importerProjets, lireTout } from '../stockage'
+import { PanneauDrive } from './PanneauDrive'
 
 const compter = (n: number) => (n > 1 ? `${n} projets` : `${n} projet`)
 const taille = (octets: number) =>
@@ -22,6 +23,7 @@ const taille = (octets: number) =>
 export function Sauvegarde({ projets }: { projets: Projet[] }) {
   // Une mise à jour ne doit pas couper le choix d'un fichier.
   useSaisie()
+  const [tri, setTri] = useState<Tri | null>(null)
   return (
     <>
       <nav>
@@ -29,12 +31,19 @@ export function Sauvegarde({ projets }: { projets: Projet[] }) {
       </nav>
       <main>
         <h1>Sauvegarde</h1>
+        <PanneauDrive
+          projets={projets}
+          restaurer={(complets) => setTri(trier(complets, projets))}
+        />
         {projets.length > 0 && <Copier nombre={projets.length} />}
-        <Restaurer projets={projets} />
+        <Restaurer projets={projets} tri={tri} setTri={setTri} />
       </main>
     </>
   )
 }
+
+/** Le choix peut venir d'une archive Drive, affichée plus haut dans la page. */
+const montrer = (e: HTMLElement | null) => e?.scrollIntoView?.({ block: 'center' })
 
 /** Sur iPhone, une app installée passe par le menu Partager pour ranger un fichier. */
 function partageable(fichier: File) {
@@ -83,7 +92,7 @@ function Copier({ nombre }: { nombre: number }) {
 
   return (
     <section>
-      <h2>Faire une copie</h2>
+      <h2>Copie dans un fichier</h2>
       <p>
         Un seul fichier contient {compter(nombre)}, avec les compteurs, les photos et les patrons.
         Rangez-le ailleurs que sur cet appareil, par exemple dans votre Drive ou vos e-mails.
@@ -111,8 +120,12 @@ function Copier({ nombre }: { nombre: number }) {
   )
 }
 
-function Restaurer({ projets }: { projets: Projet[] }) {
-  const [tri, setTri] = useState<Tri | null>(null)
+function Restaurer(props: {
+  projets: Projet[]
+  tri: Tri | null
+  setTri: (tri: Tri | null) => void
+}) {
+  const { projets, tri, setTri } = props
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null)
   const [occupe, setOccupe] = useState(false)
 
@@ -171,7 +184,8 @@ function Restaurer({ projets }: { projets: Projet[] }) {
         </p>
       )}
       {tri && (
-        <form className="tri" onSubmit={valider}>
+        <form className="tri" onSubmit={valider} ref={montrer}>
+          <h3>Contenu de la sauvegarde</h3>
           <Noms titre="À ajouter" complets={tri.nouveaux} />
           <Noms titre="Déjà à jour" complets={tri.identiques} />
           <Noms titre="Différents sur cet appareil" complets={tri.differents} />

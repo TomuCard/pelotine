@@ -60,11 +60,7 @@ export async function lireSauvegarde(fichier: Blob): Promise<ProjetComplet[]> {
   } catch {
     throw new ErreurSauvegarde("Ce fichier n'est pas une sauvegarde Pelotine, ou il est abîmé.")
   }
-  if (typeof sommaire.version !== 'number' || sommaire.version > VERSION) {
-    throw new ErreurSauvegarde(
-      "Cette sauvegarde vient d'une version plus récente de Pelotine. Mettez l'app à jour, puis réessayez.",
-    )
-  }
+  verifierVersion(sommaire)
   try {
     const extraire = (chemin: string, type: string) => {
       const donnees = contenu[chemin]
@@ -85,6 +81,24 @@ export async function lireSauvegarde(fichier: Blob): Promise<ProjetComplet[]> {
     }))
   } catch {
     throw new ErreurSauvegarde("Cette sauvegarde est incomplète. Rien n'a été importé.")
+  }
+}
+
+/** Projets en texte, sans leurs fichiers : le format des fichiers Google Drive. */
+export const ecrireTexte = (projets: Projet[]) =>
+  JSON.stringify({ format: 'pelotine', version: VERSION, projets })
+
+export function lireTexte(texte: string): Projet[] {
+  const sommaire = objet(JSON.parse(texte))
+  verifierVersion(sommaire)
+  return liste(sommaire.projets, lireProjet)
+}
+
+function verifierVersion({ version }: Objet) {
+  if (typeof version !== 'number' || version > VERSION) {
+    throw new ErreurSauvegarde(
+      "Cette sauvegarde vient d'une version plus récente de Pelotine. Mettez l'app à jour, puis réessayez.",
+    )
   }
 }
 

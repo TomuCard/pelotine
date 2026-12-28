@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import type { Projet } from '../compteurs'
 import { copieEnRetard, lireDerniereCopie } from '../sauvegarde'
+import { useDrive } from '../drive/connexion'
 import { usePhoto } from '../stockage'
 import { useInstallation } from '../useInstallation'
+import { EtatSauvegarde } from './PanneauDrive'
 
 export function Liste({ projets }: { projets: Projet[] }) {
   const { installee } = useInstallation()
   const [ouverture] = useState(Date.now)
   const derniere = lireDerniereCopie()
+  const drive = useDrive()
   const tries = [...projets].sort((a, b) => b.modifieLe - a.modifieLe)
   const actifs = tries.filter((p) => !p.archive)
   const archives = tries.filter((p) => p.archive)
@@ -55,13 +58,14 @@ export function Liste({ projets }: { projets: Projet[] }) {
             </ul>
           </details>
         )}
-        {projets.length > 0 && (
+        {drive.active && <EtatSauvegarde projets={projets} />}
+        {!drive.active && projets.length > 0 && (
           <p className={copieEnRetard(projets, derniere, ouverture) ? 'info' : 'discret'}>
             Vos projets sont enregistrés seulement sur cet appareil.{' '}
             {derniere === null
               ? "Vous n'en avez encore aucune copie."
               : `Dernière copie : ${new Date(derniere).toLocaleDateString('fr-FR', { dateStyle: 'long' })}.`}{' '}
-            <a href="#/sauvegarde">Faire une copie</a>
+            <a href="#/sauvegarde">Les sauvegarder</a>
           </p>
         )}
       </main>

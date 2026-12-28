@@ -682,6 +682,14 @@ dialog::backdrop {
   margin-top: 1rem;
 }
 
+.tri h3 {
+  margin: 0;
+}
+
+.info > :last-child {
+  margin-bottom: 0;
+}
+
 .sr {
   position: absolute;
   width: 1px;

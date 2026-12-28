@@ -2,6 +2,7 @@ import '@fontsource-variable/bricolage-grotesque'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { activerSauvegardeAuto } from './drive/connexion'
 import { activerMisesAJour } from './miseAJour'
 import './style.css'
 
@@ -12,3 +13,4 @@ createRoot(document.getElementById('root')!).render(
 )
 
 activerMisesAJour()
+activerSauvegardeAuto()
